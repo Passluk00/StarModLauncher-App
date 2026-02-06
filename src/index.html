@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>StarMod Launcher Editor</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="setup-page" class="page hidden">
+        <div class="setup-box">
+            <h1>Configurazione</h1>
+            <button id="select-btn" class="primary">Seleziona launcher.asar</button>
+        </div>
+    </div>
+
+    <div id="main-app" class="page hidden">
+        <aside class="sidebar">
+            <div class="logo-container"><img src="assets/logo.png"></div>
+            <nav class="nav-menu">
+                <button id="new-theme-btn" class="add-btn">+ Nuovo Tema</button>
+                <div id="theme-list"></div>
+            </nav>
+        </aside>
+
+        <main class="content">
+            <div id="landing-view" class="view">
+                <h1>Benvenuto</h1>
+                <p>Crea o seleziona un tema per iniziare.</p>
+            </div>
+
+            <div id="editor-view" class="view hidden">
+                <div class="editor-header">
+                    <h2 id="theme-title-display">NOME TEMA</h2>
+                </div>
+                
+                <div class="editor-row">
+                    <div class="preview-container">
+                        <img src="assets/launcher_base.png" id="preview-img">
+                        <div id="color-mask"></div>
+                    </div>
+
+                    <div class="controls-wrapper">
+                        <div class="controls"></div>
+                        <div class="action-bar">
+                            <button id="save-btn">Salva Progetto</button>
+                            <button id="apply-btn" class="primary">Applica al Launcher</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <div id="name-modal" class="overlay hidden">
+        <div class="modal-box">
+            <h3>Nuovo Tema</h3>
+            <input type="text" id="modal-name-input" placeholder="Esempio: Cyberpunk Blue" autocomplete="off">
+            <div class="modal-buttons">
+                <button class="btn-secondary" onclick="document.getElementById('name-modal').classList.add('hidden')">ANNULLA</button>
+                <button id="modal-submit-btn" class="primary">CREA TEMA</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="progress-overlay" class="overlay hidden">
+        <div class="progress-box">
+            <h3 id="progress-status">Lavorazione...</h3>
+            <div class="progress-bar-bg"><div id="progress-fill"></div></div>
+            <button id="close-progress-btn" class="hidden" style="margin-top:15px;">Chiudi</button>
+        </div>
+    </div>
+
+    <script>
+        window.nodeModule = window.module;
+        window.module = undefined;
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/@jaames/iro@5"></script>
+    <script>window.module = window.nodeModule;</script>
+    <script src="render.js"></script>
+</body>
+</html>

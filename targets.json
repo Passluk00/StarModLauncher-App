@@ -1,0 +1,8 @@
+{
+  "css_file_path": "resources/app/style.css",
+  "replacements": [
+    { "id": "primary", "label": "Sfondo Principale", "old_color": "#121212" },
+    { "id": "accent", "label": "Colore Accento", "old_color": "#007acc" },
+    { "id": "text", "label": "Colore Testo", "old_color": "#ffffff" }
+  ]
+}
