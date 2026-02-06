@@ -1,0 +1,21 @@
+{
+  "name": "starmodlauncher-next",
+  "version": "1.0.0",
+  "description": "Editor di temi per StarMod Launcher",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "electron": "^33.0.0"
+  },
+  "dependencies": {
+    "@electron/asar": "^3.2.10",
+    "fs-extra": "^11.2.0",
+    "iro": "^6.0.0"
+  }
+}
