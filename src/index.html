@@ -1,31 +1,101 @@
 <!DOCTYPE html>
-<html>
+<html lang="it">
 <head>
     <meta charset="UTF-8">
-    <title>StarMod Launcher Editor</title>
+    <title>StarModLauncher</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div id="setup-page" class="page hidden">
-        <div class="setup-box">
-            <h1>Configurazione</h1>
-            <button id="select-btn" class="primary">Seleziona launcher.asar</button>
+        <div class="setup-container">
+            <div class="setup-card">
+                <div class="setup-icon">
+                    <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+                </div>
+                <h1 data-i18n="setup_welcome">Benvenuto in StarModLauncher</h1>
+                <p data-i18n="setup_description">Per iniziare, dobbiamo localizzare il file app.asar nella cartella del tuo gioco.</p>
+                <div class="setup-hint">
+                    <span class="setup-tip" data-i18n="setup_hint">Solitamente si trova in:</span>
+                    <div class="path-display">
+                        <code>C:\Program Files\Roberts Space Industries\RSI Launcher\resources</code>
+                    </div>
+                </div>
+                <div class="setup-actions">
+                    <button id="select-btn" class="primary" data-i18n="btn_config_path">Configura Percorso</button>
+                </div>
+            </div>
         </div>
     </div>
 
     <div id="main-app" class="page hidden">
         <aside class="sidebar">
-            <div class="logo-container"><img src="assets/logo.png"></div>
+            <div class="logo-container">
+                <a href="https://github.com/Passluk00/StarModLauncher-App"
+                target="_blank"
+                rel="noopener noreferrer">
+                    <img src="assets/Tractor_Beam-Max.png"
+                        alt="App Logo"
+                        id="sidebar-logo-img">
+                </a>
+            </div>
             <nav class="nav-menu">
-                <button id="new-theme-btn" class="add-btn">+ Nuovo Tema</button>
+                <button id="new-theme-btn" class="add-btn" data-i18n="btn_new_theme">+ Nuovo Tema</button>
                 <div id="theme-list"></div>
             </nav>
+            
+            <div class="sidebar-footer">
+                <div class="footer-actions">
+                    <select id="lang-switch">
+                        <option value="it">🇮🇹 IT</option>
+                        <option value="en">🇺🇸 EN</option>
+                    </select>
+                    <button id="settings-btn" class="icon-btn" title="Settings">
+                        <svg viewBox="0 0 24 24" style="width: 20px; height: 20px; display: block;">
+                            <path fill="#6fb2dc" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+
         </aside>
 
         <main class="content">
             <div id="landing-view" class="view">
-                <h1>Benvenuto</h1>
-                <p>Crea o seleziona un tema per iniziare.</p>
+                <div class="landing-wrapper">
+                    <div class="community-logo-container">
+                        <a href="https://github.com/Passluk00/StarModLauncher-App"
+                        target="_blank"
+                        rel="noopener noreferrer">
+                            <img src="assets/community-logo.png"
+                                alt="Community Logo"
+                                class="community-logo">
+                        </a>
+                    </div>
+
+                    <div class="landing-card">
+                        <header class="landing-header">
+                            <h1>StarModLauncher</h1>
+                            <div class="status-badge" data-i18n="badge_community">Community Edition</div>
+                            <p class="subtitle" data-i18n="landing_subtitle">Personalizza l'estetica del Launcher RSI nel rispetto delle linee guida.</p>
+                        </header>
+                        <div class="landing-body">
+                            <p data-i18n="landing_body">Seleziona un tema esistente a sinistra o creane uno nuovo per sbloccare l'editor.</p>
+                        </div>
+                        <footer class="legal-notice-modern">
+                            <div class="legal-header">
+                                <svg viewBox="0 0 24 24" class="legal-icon"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+                                <h3 data-i18n="legal_title">Informazioni Legali</h3>
+                            </div>
+                            <div class="legal-scroll-area">
+                                <p data-i18n="legal_unofficial">Progetto non ufficiale della community (Star Citizen Fankit).</p>
+                                <p data-i18n="legal_not_affiliated">Non affiliato a Cloud Imperium Games o RSI.</p>
+                                <div class="copyright-divider"></div>
+                                <p class="copyright-text" data-i18n="legal_copyright">Star Citizen® e RSI® sono marchi registrati di Cloud Imperium Rights LLC.</p>
+                            </div>
+                        </footer>
+                    </div>
+                </div>
             </div>
 
             <div id="editor-view" class="view hidden">
@@ -33,42 +103,115 @@
                     <h2 id="theme-title-display">NOME TEMA</h2>
                 </div>
                 
-                <div class="editor-row">
-                    <div class="preview-container">
-                        <img src="assets/launcher_base.png" id="preview-img">
-                        <div id="color-mask"></div>
+                <div class="editor-main-layout">
+                    <div class="preview-section">
+                        <canvas id="preview-canvas"></canvas>
                     </div>
 
-                    <div class="controls-wrapper">
-                        <div class="controls"></div>
+                    <div class="controls-section">
+                        <div class="controls-scroll-area">
+                            <div class="controls"></div>
+                        </div>
                         <div class="action-bar">
-                            <button id="save-btn">Salva Progetto</button>
-                            <button id="apply-btn" class="primary">Applica al Launcher</button>
+                            <button id="save-btn" data-i18n="btn_save">Salva Progetto</button>
+                            <button id="apply-btn" class="primary" data-i18n="btn_apply">Applica al Launcher</button>
                         </div>
                     </div>
                 </div>
             </div>
         </main>
     </div>
-    
+
     <div id="name-modal" class="overlay hidden">
         <div class="modal-box">
-            <h3>Nuovo Tema</h3>
-            <input type="text" id="modal-name-input" placeholder="Esempio: Cyberpunk Blue" autocomplete="off">
+            <h3 data-i18n="modal_new_theme_title">Nuovo Tema</h3>
+            <p data-i18n="modal_new_theme_desc">Inserisci un nome per il tuo progetto:</p>
+            <input type="text" id="modal-name-input" data-i18n-placeholder="modal_placeholder">
             <div class="modal-buttons">
-                <button class="btn-secondary" onclick="document.getElementById('name-modal').classList.add('hidden')">ANNULLA</button>
-                <button id="modal-submit-btn" class="primary">CREA TEMA</button>
+                <button onclick="document.getElementById('name-modal').classList.add('hidden')" data-i18n="btn_cancel">ANNULLA</button>
+                <button id="modal-submit-btn" class="primary" data-i18n="btn_create">CREA ORA</button>
             </div>
         </div>
     </div>
 
-    <div id="progress-overlay" class="overlay hidden">
-        <div class="progress-box">
-            <h3 id="progress-status">Lavorazione...</h3>
-            <div class="progress-bar-bg"><div id="progress-fill"></div></div>
-            <button id="close-progress-btn" class="hidden" style="margin-top:15px;">Chiudi</button>
+    <div id="confirm-modal" class="overlay hidden">
+        <div class="modal-box">
+            <h3 data-i18n="modal_confirm_title">Conferma Applicazione</h3>
+            <p data-i18n="modal_confirm_desc">L'applicazione del tema modificherà i file del Launcher RSI. Vuoi procedere?</p>
+            <div class="modal-buttons">
+                <button onclick="document.getElementById('confirm-modal').classList.add('hidden')" data-i18n="btn_cancel">ANNULLA</button>
+                <button id="confirm-apply-btn" class="primary" data-i18n="btn_confirm_yes">SÌ, APPLICA</button>
+            </div>
         </div>
     </div>
+    
+    <div id="progress-overlay" class="overlay hidden">
+        <div class="modal-box">
+            <h3 id="progress-status" data-i18n="progress_working">Lavorazione...</h3>
+            <div class="progress-bar-container">
+                <div id="progress-fill"></div>
+            </div>
+            <div id="progress-footer" class="hidden" style="margin-top: 25px;">
+                <button id="close-progress-final-btn" class="primary" data-i18n="btn_close">Chiudi</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="delete-modal" class="overlay hidden">
+        <div class="modal-box danger">
+            <h3 data-i18n="modal_delete_title">Elimina Progetto</h3>
+            <p><span data-i18n="modal_delete_desc">Sei sicuro di voler eliminare il tema</span> <strong id="delete-theme-name"></strong>? <span data-i18n="modal_delete_warning">Questa azione non è reversibile.</span></p>
+            <div class="modal-buttons">
+                <button id="cancel-delete-btn" data-i18n="btn_cancel">ANNULLA</button>
+                <button id="confirm-delete-btn" class="primary" style="background: #ff4444;" data-i18n="btn_delete">ELIMINA</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="settings-modal" class="overlay hidden">
+        <div class="modal-box settings-box">
+            <h3 data-i18n="settings_title">Impostazioni</h3>
+            
+            <div class="settings-scroll-container">
+                <div class="settings-section">
+                    <h4 data-i18n="settings_path_title">Percorso File</h4>
+                    <div class="path-config-area">
+                        <code id="current-path-display">Attendere...</code>
+                        <button id="change-path-btn" class="secondary small" data-i18n="btn_change">Cambia</button>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <h4 data-i18n="settings_about_title">Informazioni</h4>
+                    <div class="about-grid">
+                        <span data-i18n="about_version">Versione:</span> <span id="app-version-display">1.0.0</span>
+                        <span data-i18n="about_author">Autore:</span> <span>Passluk</span>
+                        <span data-i18n="about_github">GitHub:</span> 
+                        <a href="https://github.com/Passluk00/StarModLauncher-App" 
+                            target="_blank" 
+                            rel="noopener noreferrer" 
+                            class="settings-link"
+                            style="color: #6fb2dc;"
+                            >StarModLauncher-App</a>
+                    </div>
+                </div>
+
+                <div class="settings-section danger" >
+                    <h4 data-i18n="settings_danger_title">Zona Pericolosa</h4>
+                    <p data-i18n="modal_wipe_desc">Resetta tutti i dati dell'applicazione.</p>
+                    <button id="wipe-data-btn" class="secondary wipe-btn">
+                        <span data-i18n="btn_wipe">Wipe All Data</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="modal-buttons">
+                <button onclick="document.getElementById('settings-modal').classList.add('hidden')" data-i18n="btn_close">Chiudi</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container" class="toast-container"></div>
 
     <script>
         window.nodeModule = window.module;

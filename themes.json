@@ -1,0 +1,74 @@
+[
+  {
+    "name": "Invictus Launch Week",
+    "colors": {
+      "--sol-color-primary-1": "#0A1429",
+      "--sol-color-primary-1-rgb": "10 20 41",
+      "--sol-c-game-page-background": "6 12 25",
+      "--sol-color-primary-2": "#0F1E3E",
+      "--sol-color-primary-2-rgb": "15 30 62",
+      "--sol-color-primary-3": "#142852",
+      "--sol-color-primary-3-rgb": "20 40 82",
+      "--sol-color-primary-4": "#193267",
+      "--sol-color-primary-4-rgb": "25 50 103",
+      "--sol-color-primary-5": "#1E3B7B",
+      "--sol-color-primary-5-rgb": "30 59 123",
+      "--sol-color-primary-6": "#284FA4",
+      "--sol-color-primary-6-rgb": "40 79 164",
+      "--sol-color-primary-7": "#6F92DC",
+      "--sol-color-primary-7-rgb": "111 146 220",
+      "--sol-color-primary-8": "#ADC1EB",
+      "--sol-color-primary-8-rgb": "173 193 235",
+      "--sol-color-neutral-1": "#000",
+      "--sol-color-neutral-1-rgb": "0 0 0",
+      "--sol-color-accent-1": "#F7C654",
+      "--sol-color-accent-1-rgb": "247 198 84",
+      "--sol-color-accent-2": "#F8CE6D",
+      "--sol-color-accent-2-rgb": "248 206 109",
+      "--sol-color-accent-3": "#FADE9E",
+      "--sol-color-accent-3-rgb": "250 222 158"
+    },
+    "assets": {
+      "video": "PREFAB:sc_bg_video.webm",
+      "audio": "PREFAB:ilw.ogg",
+      "image": null,
+      "logo": null
+    }
+  },
+  {
+    "name": "StarKitten",
+    "colors": {
+      "--sol-color-primary-1": "#5e1732",
+      "--sol-color-primary-1-rgb": "94 23 50",
+      "--sol-c-game-page-background": "221 102 148",
+      "--sol-color-primary-2": "#8e224b",
+      "--sol-color-primary-2-rgb": "142 34 75",
+      "--sol-color-primary-3": "#bd2e65",
+      "--sol-color-primary-3-rgb": "189 46 101",
+      "--sol-color-primary-4": "#d2467c",
+      "--sol-color-primary-4-rgb": "210 70 124",
+      "--sol-color-primary-5": "#d75b8a",
+      "--sol-color-primary-5-rgb": "215 91 138",
+      "--sol-color-primary-6": "#e184a8",
+      "--sol-color-primary-6-rgb": "225 132 168",
+      "--sol-color-primary-7": "#ebadc5",
+      "--sol-color-primary-7-rgb": "235 173 197",
+      "--sol-color-primary-8": "#f5d6e2",
+      "--sol-color-primary-8-rgb": "245 214 226",
+      "--sol-color-neutral-1": "#000",
+      "--sol-color-neutral-1-rgb": "0 0 0",
+      "--sol-color-accent-1": "#54e1f7",
+      "--sol-color-accent-1-rgb": "84 225 247",
+      "--sol-color-accent-2": "#6de5f8",
+      "--sol-color-accent-2-rgb": "109 229 248",
+      "--sol-color-accent-3": "#9eeefa",
+      "--sol-color-accent-3-rgb": "158 238 250"
+    },
+    "assets": {
+      "video": null,
+      "audio": null,
+      "image": "PREFAB:sc_bg_fallback.jpg",
+      "logo": "PREFAB:star-kitten.png"
+    }
+  }
+]
