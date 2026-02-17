@@ -1,21 +1,60 @@
 {
-  "name": "starmodlauncher-next",
-  "version": "1.0.0",
-  "description": "Editor di temi per StarMod Launcher",
+  "name": "starmodlauncher-app",
+  "productName": "StarMod Launcher",
+  "version": "1.0.2",
+  "description": "Theme Editor for Star Citizen Launcher",
   "main": "main.js",
+  "type": "module",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "build": "electron-builder"
   },
   "keywords": [],
-  "author": "",
+  "author": "Passluk",
   "license": "ISC",
-  "type": "commonjs",
-  "devDependencies": {
-    "electron": "^33.0.0"
-  },
   "dependencies": {
-    "@electron/asar": "^3.2.10",
-    "fs-extra": "^11.2.0",
-    "iro": "^6.0.0"
+    "fs-extra": "^11.3.3",
+    "@electron/asar": "^4.0.1"
+  },
+  "devDependencies": {
+    "@electron/asar": "^4.0.1",
+    "electron": "^33.4.11",
+    "electron-builder": "^26.7.0",
+    "fs-extra": "^11.3.3"
+  },
+  "build": {
+    "appId": "com.starmod.launcher",
+    "productName": "StarMod Launcher",
+    "directories": {
+      "output": "dist"
+    },
+    "extraResources": [
+      {
+        "from": "src/assets/prefab_themes",
+        "to": "prefab_themes",
+        "filter": ["**/*"]
+      }
+    ],
+    "files": [
+      "main.js",
+      "preload.js",
+      "themes.json",
+      "src/**/*",
+      "!src/assets/prefab_themes/**/*", 
+      "node_modules/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "requestedExecutionLevel": "requireAdministrator",
+      "icon": "src/assets/Tractor_Beam-Max (1).ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "StarMod Launcher",
+      "installerIcon": "src/assets/Tractor_Beam-Max (1).ico",
+      "uninstallerIcon": "src/assets/Tractor_Beam-Max (1).ico"
+    }
   }
 }

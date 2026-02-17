@@ -1,6 +1,5 @@
 # --- Sensible (Personal Data & Config) ---
 config.json
-themes.json
 # targets.json
 
 # --- Electron & Node ---
@@ -10,6 +9,7 @@ release/
 *.asar
 
 # --- File system & Log ---
+log.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
