@@ -1,4 +1,14 @@
-
+const LAYER_BINDINGS = {
+    "--sol-color-primary-1": "ui-prim1",
+    "--sol-color-primary-1-rgb": "ui-prim1rgb",
+    "--sol-color-primary-2": "ui-prim2",
+    "--sol-color-primary-3": "ui-prim3",
+    "--sol-color-primary-4": "ui-prim4",
+    "--sol-color-accent-1": "ui-accent1",
+    "--sol-color-accent-2": "ui-accent2",
+    "--sol-color-primary-8": "ui-prim8",
+    "--sol-color-neutral-4": "ui-neutral4"
+};
 
 
 const COLOR_MAP = [
@@ -12,6 +22,7 @@ const COLOR_MAP = [
     { id: "--sol-color-primary-8", original: "#add4eb", label: "Primary 8", preview: "prim8.png" },
     { id: "--sol-color-neutral-1", original: "#000000", label: "Neutral 1", preview: "neutral1.png" },
     { id: "--sol-color-neutral-1-rgb", original: "0 0 0", label: "Neutrale 1 (RGB)", preview: "neutral1rgb.png" },
+    { id: "--sol-color-neutral-4", original: "#fff", label: "Neutral 4", preview: "neutral4.png" },
     { id: "--sol-color-accent-1",  original: "#54adf7", label: "Accent 1", preview: "accent1.png" },
     { id: "--sol-color-accent-2",  original: "#6db9f8", label: "Accent 2", preview: "accent2.png" },
     { id: "--sol-color-accent-3",  original: "#9ed0fa", label: "Accent 3", preview: "accent3.png" },
@@ -56,6 +67,20 @@ window.api.onProgress((data) => {
         }
     }
 });
+
+async function displayVersion() {
+    const versionDisplay = document.getElementById('app-version-display');
+    if (versionDisplay) {
+        try {
+            // Recupera la versione reale dal Main Process
+            const version = await window.api.getAppVersion();
+            versionDisplay.innerText = version;
+        } catch (error) {
+            console.error("Errore nel recupero versione:", error);
+            // Il fallback 1.0.0 è già nell'HTML, quindi non serve fare altro
+        }
+    }
+}
 
 async function setLanguage(lang) {
     try {
@@ -113,6 +138,7 @@ async function verifyThemeFiles(theme) {
     return true;
 }
 
+
 async function initPicker() {
     const container = document.querySelector('.controls');
     if (!container) return;
@@ -120,7 +146,19 @@ async function initPicker() {
 
     await verifyThemeFiles(activeTheme);
 
-    // 1. GENERAZIONE COLOR PICKERS TRADOTTI
+    // 1. CREAZIONE SEZIONI
+    const sectionMain = createSection(translations.groupMain || "Interfaccia Principale");
+    const sectionMenu = createSection(translations.groupMenu || "Menu");
+    const sectionMedia = createSection(translations.groupFiles || "File Multimediali");
+
+    container.appendChild(sectionMain);
+    container.appendChild(sectionMenu);
+    container.appendChild(sectionMedia);
+
+    const mainContent = sectionMain.querySelector('.section-content');
+    const menuContent = sectionMenu.querySelector('.section-content');
+
+    // 2. GENERAZIONE COLOR PICKERS (Logica consolidata con applyUpdate)
     COLOR_MAP.forEach(target => {
         const safeId = target.id.replace(/-/g, '_');
         const card = document.createElement('div');
@@ -128,10 +166,7 @@ async function initPicker() {
         
         let rawColor = activeTheme.colors[target.id] || target.original;
         const currentColor = rgbStringToHex(rawColor);
-
-        // Cerchiamo la traduzione per l'ID del colore, altrimenti usiamo il label di default
         const translatedLabel = translations[target.id] || target.label;
-
         const previewPath = `assets/previews/${target.preview || 'default.png'}`;
 
         card.innerHTML = `
@@ -145,89 +180,142 @@ async function initPicker() {
                 </div>
             </div>
             <div id="picker-${safeId}" class="picker-element"></div>
-            <input type="text" class="hex-input" id="input-${safeId}" 
-                value="${currentColor.toUpperCase()}" spellcheck="false" maxlength="7">
+            <div class="hex-input-wrapper">
+                <span class="hex-prefix">#</span>
+                <input type="text" class="hex-input" id="input-${safeId}" 
+                    value="${currentColor.replace('#', '').toUpperCase()}" spellcheck="false" maxlength="6">
+            </div>
         `;
-        container.appendChild(card);
 
-        // ... (resto della logica iro.js rimane invariata) ...
-        const img = card.querySelector('.preview-img');
-        img.onerror = () => { img.src = 'assets/previews/default.png'; };
+        const cleanId = target.id.replace(/--sol-color-/g, '').replace(/-/g, '').toLowerCase();
+        const mainGroup = ['primary1', 'primary1rgb', 'primary2', 'primary3', 'primary4', 'primary8', 'accent1', 'accent2', 'solcgamepagebackground', 'neutral4'];
+        const menuGroup = ['neutral1', 'neutral1rgb', 'accent3', 'primary5', 'primary7'];
 
-        const inputField = document.getElementById(`input-${safeId}`);
+        if (menuGroup.includes(cleanId)) {
+            menuContent.appendChild(card);
+        } else {
+            mainContent.appendChild(card);
+        }
+
         const picker = new iro.ColorPicker(`#picker-${safeId}`, {
             width: 140,
             color: currentColor,
-            layout: [
-                { component: iro.ui.Wheel },
-                { component: iro.ui.Slider, options: { sliderType: 'value' } }
-            ]
+            handleRadius: 6,
+            borderWidth: 1,
+            borderColor: "#ffffff20",
+            layout: [{ component: iro.ui.Wheel }, { component: iro.ui.Slider, options: { sliderType: 'value' } }]
         });
 
-        picker.on('color:change', (color) => {
-            const hex = color.hexString.toUpperCase();
-            inputField.value = hex;
-            updateColorLogic(target.id, hex);
-        });
+        const inputField = document.getElementById(`input-${safeId}`);
 
+        const applyUpdate = (hex) => {
+            const upHex = hex.toUpperCase();
+            inputField.value = upHex.replace('#', '');
+            document.documentElement.style.setProperty(target.id, upHex);
+            
+            if (LAYER_BINDINGS[target.id]) {
+                const layerElement = document.querySelector(`.${LAYER_BINDINGS[target.id]}`);
+                if (layerElement) layerElement.style.backgroundColor = upHex;
+            }
+
+            if (target.id === "--sol-c-game-page-background") updateColorPreviewOnly(target.id, upHex);
+            updateColorLogic(target.id, upHex);
+        };
+
+        picker.on('color:change', (color) => applyUpdate(color.hexString));
         inputField.addEventListener('input', (e) => {
             let val = e.target.value.trim();
-            if (!val.startsWith('#')) val = '#' + val;
-            if (/^#[0-9A-F]{6}$/i.test(val)) {
-                picker.color.set(val);
-                updateColorLogic(target.id, val.toUpperCase());
+            if (val.length === 6 && /^[0-9A-F]{6}$/i.test(val)) {
+                const hexVal = '#' + val;
+                picker.color.set(hexVal);
+                applyUpdate(hexVal);
             }
         });
+
+        applyUpdate(currentColor); // Forza inizializzazione
     });
 
-    // 2. GENERAZIONE CAMPI MEDIA TRADOTTI
-    const mediaTypes = [
-        { id: 'video', labelKey: 'media_video', defaultLabel: 'Video Sfondo', ext: 'video' },
-        { id: 'audio', labelKey: 'media_audio', defaultLabel: 'Musica Menu', ext: 'audio' },
-        { id: 'image', labelKey: 'media_image', defaultLabel: 'Immagine Copertina', ext: 'image' },
-        { id: 'logo', labelKey: 'media_logo', defaultLabel: 'Logo', ext: 'logo' }
+    // 3. SEZIONE MEDIA - NUOVO STILE "CYBER-FILE"
+    const mediaConfigs = [
+        { id: 'video', labelKey: 'media_video', ext: 'video', accept: '.mp4,.webm,.ogv' },
+        { id: 'audio', labelKey: 'media_audio', ext: 'audio', accept: '.mp3,.wav,.ogg' },
+        { id: 'image', labelKey: 'media_image', ext: 'image', accept: '.jpg,.png,.webp' },
+        { id: 'logo', labelKey: 'media_logo', ext: 'logo', accept: '.png,.svg,.webp' }
     ];
 
-    mediaTypes.forEach(media => {
+    const mediaContent = sectionMedia.querySelector('.section-content');
+
+    mediaConfigs.forEach(media => {
         const card = document.createElement('div');
-        card.className = 'file-card';
+        card.className = 'file-card-modern';
         
-        // Traduzione dinamica o fallback
-        const translatedMediaLabel = translations[media.labelKey] || media.defaultLabel;
-        const noFileText = translations.no_file_selected || "Nessun file selezionato";
-        
-        const currentPath = activeTheme.assets?.[media.id] || noFileText;
-        const displayFileName = currentPath !== noFileText 
-            ? currentPath.replace(/^PREFAB:/i, '').split(/[\\/]/).pop() 
-            : currentPath;
+        const translatedMediaLabel = translations[media.labelKey] || media.id;
+        const currentPath = activeTheme.assets?.[media.id] || translations.no_file_selected;
+        const displayFileName = currentPath.split(/[\\/]/).pop();
 
         card.innerHTML = `
-            <label>${translatedMediaLabel}</label>
-            <div class="file-info" id="path-${media.id}" title="${currentPath}">${displayFileName}</div>
-            <button id="btn-${media.id}" class="secondary" data-i18n="btn_select_file">
-                ${translations.btn_select_file || 'Seleziona File'}
-            </button>
+            <div class="file-card-header">
+                <span class="file-type-badge">${media.id.toUpperCase()}</span>
+                <label>${translatedMediaLabel}</label>
+            </div>
+            <div class="file-visual-container">
+                <div class="file-path-display" id="path-${media.id}" title="${currentPath}">
+                    <span class="file-icon">📁</span>
+                    <span class="file-name">${displayFileName}</span>
+                </div>
+                <button id="btn-${media.id}" class="cyber-button-small">
+                    ${translations.btn_select_file || 'SFOGLIA'}
+                </button>
+            </div>
         `;
-        container.appendChild(card);
+        
+        mediaContent.appendChild(card);
 
         document.getElementById(`btn-${media.id}`).onclick = async () => {
-            const path = await window.api.selectFile(media.ext);
+            const path = await window.api.selectFile({
+                type: media.ext,
+                extensions: media.accept
+            });
+
             if (path) {
                 if (!activeTheme.assets) activeTheme.assets = {};
                 activeTheme.assets[media.id] = path;
-                const newFileName = path.split(/[\\/]/).pop();
-                const displayEl = document.getElementById(`path-${media.id}`);
-                displayEl.innerText = newFileName;
-                displayEl.title = path;
+                
+                // Ottieni l'URL sicuro per il rendering (starmod://...)
+                const check = await window.api.checkFileExists(path);
+                const safeUrl = check.exists ? check.url : path;
+
+                const fileName = path.split(/[\\/]/).pop();
+                const displayEl = document.querySelector(`#path-${media.id} .file-name`);
+                if (displayEl) displayEl.innerText = fileName;
+                
+                // Anteprime immediate usando l'URL sicuro
+                if (media.id === 'logo') {
+                    const el = document.getElementById('logo');
+                    if (el) el.src = safeUrl;
+                }
+                if (media.id === 'image') {
+                    const el = document.getElementById('sfondo-utente');
+                    if (el) el.src = safeUrl;
+                }
 
                 await window.api.saveThemes(themes);
-                
-                // Toast tradotto
-                const successMsg = (translations.toast_file_updated || "File aggiornato") + `: ${media.id}`;
-                showToast(successMsg, "success");
+                showToast(translations.toast_file_updated || "Media aggiornato", "success");
             }
         };
     });
+}
+
+
+// Funzione helper per creare le sezioni
+function createSection(title) {
+    const div = document.createElement('div');
+    div.className = 'control-section';
+    div.innerHTML = `
+        <h3 class="section-title">${title}</h3>
+        <div class="section-content"></div>
+    `;
+    return div;
 }
 
 async function showView(id) {
@@ -236,18 +324,38 @@ async function showView(id) {
 
     if (id === 'editor-view') {
         landing.classList.add('hidden');
-        landing.style.display = 'none'; // Forza la rimozione dal layout
+        landing.style.display = 'none';
         editor.classList.remove('hidden');
-        editor.style.display = 'flex'; // Ripristina il layout dell'editor
+        editor.style.display = 'flex';
         
         document.getElementById('theme-title-display').innerText = activeTheme.name;
-        loadPreviewToCanvas("assets/launcher_base.png"); 
-        initPicker();
+
+        // 1. Carica prima i file (Sfondo e Logo)
+        updateThemeMedia();
+
+        // 2. Inizializza i Picker (crea i controlli nel DOM)
+        await initPicker();
+
+        // 3. FIX: Caricamento colori salvati
+        // Verifichiamo che COLOR_MAP esista e sia accessibile
+        if (typeof COLOR_MAP !== 'undefined') {
+            COLOR_MAP.forEach(target => { // <-- Controlla che 'target' sia scritto qui
+                // Recupera il colore dal tema o usa quello originale di Star Citizen
+                const savedValue = activeTheme.colors[target.id] || target.original;
+                
+                // Converte in Hex per la preview CSS
+                const hexColor = anyToHex(savedValue); 
+                
+                // Applica il colore ai layer senza sovrascrivere il JSON
+                updateColorPreviewOnly(target.id, hexColor);
+            });
+        }
+
     } else {
         editor.classList.add('hidden');
         editor.style.display = 'none';
         landing.classList.remove('hidden');
-        landing.style.display = 'flex'; // La landing usa flex per la centratura
+        landing.style.display = 'flex';
     }
 }
 
@@ -313,7 +421,8 @@ async function init() {
     
     // Supportiamo solo it ed en, altrimenti default en
     const finalLang = ['it', 'en'].includes(savedLang) ? savedLang : 'en';
-    
+
+    displayVersion();
     await setLanguage(finalLang);
 
     setupEventListeners();
@@ -328,110 +437,150 @@ async function init() {
         await loadThemes();
     }
 
-    // Popola la versione automaticamente dal package.json
-    const versionDisplay = document.getElementById('app-version-display');
-    if (versionDisplay) {
-        versionDisplay.innerText = window.api.getAppVersion();
+    
+
+}
+
+
+// cerca i file del tema e aggiorna le immagini di sfondo e logo nella preview in base al tema attivo, con fallback se mancano
+
+/*
+async function updatePreviewMedia() {
+    if (!activeTheme) return;
+
+    const sfondoImg = document.getElementById('sfondo-utente');
+    const logoImg = document.getElementById('logo');
+
+    // Funzione di utilità interna per pulire il codice
+    const getSafeUrl = async (path, fallback) => {
+        const target = (path && path !== "") ? path : fallback;
+        const res = await window.api.checkFileExists(target);
+        
+        if (res.exists && res.url) {
+            // Applica starmod://, corregge i backslash e aggiunge anti-cache
+            return `${res.url.replace(/\\/g, '/')}?t=${new Date().getTime()}`;
+        }
+        // Se proprio tutto fallisce, prova il percorso relativo (asset interni)
+        return fallback; 
+    };
+
+    if (sfondoImg) {
+        sfondoImg.src = await getSafeUrl(activeTheme.assets?.image, "MASK:sc_bg_fallback_serap.jpg");
     }
 
+    if (logoImg) {
+        logoImg.src = await getSafeUrl(activeTheme.assets?.logo, "MASK:sc-game-logo-wide.svg");
+    }
+}
+*/
+
+
+
+// Questa funzione aggiorna SOLO la grafica, senza salvare nulla nel JSON
+function updateColorPreviewOnly(targetId, hex) {
+    // Gestione Sfondo Pagina (Layer Blur)
+    if (targetId === "--sol-c-game-page-background") {
+        const blurLayer = document.querySelector('.layer-blur');
+        if (blurLayer) {
+            // Convertiamo l'hex in RGB per poter gestire le opacità (0.9, 0.4, etc)
+            const rgb = hexToRgb(hex);
+            const r = rgb.r, g = rgb.g, b = rgb.b;
+
+            // Ricostruiamo esattamente il tuo gradiente originale con i nuovi valori
+            blurLayer.style.background = `linear-gradient(to top, 
+                rgba(${r}, ${g}, ${b}, 1.0) 0%, 
+                rgba(${r}, ${g}, ${b}, 0.9) 20%, 
+                rgba(${r}, ${g}, ${b}, 0.4) 60%, 
+                rgba(${r}, ${g}, ${b}, 0.0) 100%
+            )`;
+        }
+        
+        // Se hai ancora il vecchio layer sfondo-utente, aggiorna anche quello come fallback
+        const bgLayer = document.getElementById('sfondo-utente');
+        if (bgLayer) {
+            bgLayer.style.backgroundColor = hex;
+            bgLayer.style.backgroundBlendMode = "multiply";
+        }
+    }
+
+    // Gestione altri Layer UI
+    if (LAYER_BINDINGS[targetId]) {
+        applyColorToLayer(targetId, hex);
+    }
 }
 
-async function loadPreviewToCanvas(imagePath) {
-    const canvas = document.getElementById('preview-canvas');
-    if (!canvas) return;
-    
-    const ctx = canvas.getContext('2d', { willReadFrequently: true ,alpha: false });
-    
-    // AGGIUNGI QUESTA RIGA PER LA QUALITÀ
-    ctx.imageSmoothingQuality = 'high'; 
-    ctx.imageSmoothingEnabled = true;
-    const img = new Image();
-
-    img.onload = () => {
-        canvas.width = img.width;
-        canvas.height = img.height;
-        ctx.drawImage(img, 0, 0);
-        
-        // Salviamo i pixel originali (con i colori #143A52 ecc.)
-        originalImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        
-        // Applichiamo immediatamente i colori del tema attivo
-        applyColorToCanvas();
-    };
-    img.src = imagePath; 
-}
-
+// Modifichiamo la updateColorLogic originale per usare questa nuova funzione
 function updateColorLogic(targetId, hex) {
-    // Verifichiamo se il target richiede il formato RGB stringa
     const isRgbTarget = targetId.endsWith('-rgb') || targetId === "--sol-c-game-page-background";
 
+    // Salvataggio effettivo nel tema attivo
     if (isRgbTarget) {
-        // Salva come "R G B"
         activeTheme.colors[targetId] = hexToLauncherRgb(hex);
     } else {
-        // Salva come HEX "#RRGGBB"
         activeTheme.colors[targetId] = hex;
     }
 
-    applyColorToCanvas();
-    
+    // Aggiornamento grafico immediato
+    updateColorPreviewOnly(targetId, hex);
 }
 
-function applyColorToCanvas() {
-    const canvas = document.getElementById('preview-canvas');
-    if (!canvas || !originalImageData) return;
-    const ctx = canvas.getContext('2d');
+async function updateThemeMedia() {
+    // Se non c'è un tema attivo, non possiamo fare nulla
+    if (!activeTheme) return;
 
-    const imageData = new ImageData(
-        new Uint8ClampedArray(originalImageData.data),
-        originalImageData.width,
-        originalImageData.height
-    );
-    const data = imageData.data;
+    const sfondoImg = document.getElementById('sfondo-utente');
+    const logoImg = document.getElementById('logo');
 
-    // Helper interno per estrarre R,G,B da qualsiasi formato (HEX o "R G B")
-    const parseToRgb = (value) => {
-        if (typeof value === 'string' && value.includes(' ')) {
-            const parts = value.split(' ').map(Number);
-            return { r: parts[0], g: parts[1], b: parts[2] };
+    // Funzione interna per gestire il caricamento sicuro con anti-cache
+    const loadMedia = async (element, rawPath, fallback) => {
+        if (!element) return;
+
+        // Se il percorso è vuoto o non definito, usa il fallback
+        const pathRequest = (rawPath && rawPath !== "") ? rawPath : fallback;
+        const res = await window.api.checkFileExists(pathRequest);
+
+        if (res.exists && res.url) {
+            // Aggiungiamo ?t=Timestamp per forzare il refresh se l'immagine ha lo stesso nome
+            const antiCacheUrl = `${res.url.replace(/\\/g, '/')}?t=${new Date().getTime()}`;
+            element.src = antiCacheUrl;
+            element.style.display = "block"; // Assicurati che sia visibile
+        } else {
+            console.warn(`File non trovato: ${pathRequest}, uso fallback estremo.`);
+            // Qui potresti mettere un colore solido o un'immagine interna al progetto
         }
-        return hexToRgb(value); // Usa la tua funzione HEX esistente
     };
 
-    // Creiamo la lookup ricolorando in base al formato salvato
-    const lookup = COLOR_MAP.map(item => {
-        const orig = hexToRgb(item.original);
-        const rawValue = activeTheme.colors[item.id] || item.original;
-        const current = parseToRgb(rawValue); 
-        
-        return {
-            or: orig.r, og: orig.g, ob: orig.b,
-            nr: current.r, ng: current.g, nb: current.b
-        };
-    });
-
-    const tolerance = 25; // Aumentata per catturare meglio i bordi sfumati visti nello screenshot
-
-    for (let i = 0; i < data.length; i += 4) {
-        const r = data[i];
-        const g = data[i+1];
-        const b = data[i+2];
-
-        for (let j = 0; j < lookup.length; j++) {
-            const l = lookup[j];
-            if (Math.abs(r - l.or) <= tolerance && 
-                Math.abs(g - l.og) <= tolerance && 
-                Math.abs(b - l.ob) <= tolerance) {
-                
-                data[i]     = l.nr;
-                data[i + 1] = l.ng;
-                data[i + 2] = l.nb;
-                break; 
-            }
-        }
-    }
-    ctx.putImageData(imageData, 0, 0);
+    // Esegui il caricamento per Sfondo e Logo
+    await loadMedia(sfondoImg, activeTheme.assets?.image, "MASK:sc_bg_fallback_serap.jpg");
+    await loadMedia(logoImg, activeTheme.assets?.logo, "MASK:sc-game-logo-wide.svg");
 }
+
+
+function applyColorToLayer(targetId, hex) {
+    const layerId = LAYER_BINDINGS[targetId];
+    if (!layerId) return;
+    const el = document.getElementById(layerId);
+    if (!el) return;
+
+    // Recuperiamo il path dell'immagine originale se non lo abbiamo salvato
+    let maskPath = el.getAttribute('data-mask-path');
+    if (!maskPath && el.src && !el.src.startsWith('data:')) {
+        maskPath = el.src;
+        el.setAttribute('data-mask-path', maskPath);
+    }
+
+    if (maskPath) {
+        el.style.backgroundColor = hex;
+        // Riapplichiamo il path come maschera
+        el.style.webkitMaskImage = `url("${maskPath}")`;
+        el.style.maskImage = `url("${maskPath}")`;
+        
+        // Forza il layer a diventare un contenitore per il colore
+        el.src = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+    }
+}
+
+
 
 function hexToRgb(hex) {
     const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
@@ -647,6 +796,7 @@ function setupEventListeners() {
         };
     }
 
+    // bottone di conferma nel modale di conferma
     const confirmApplyBtn = document.getElementById('confirm-apply-btn');
     if (confirmApplyBtn) {
         confirmApplyBtn.onclick = async () => {

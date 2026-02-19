@@ -224,41 +224,39 @@ body {
     margin-top: 100px;
     padding: 0 20px 20px 20px;
     gap: 20px;
-    overflow: hidden;
+    height: calc(100vh - 120px); /* Fondamentale per far funzionare lo scroll interno */
+    align-items: center;        /* Centra tutto verticalmente */
+    overflow: hidden;           /* Impedisce a tutta la pagina di scrollare */
 }
 
 /* --- PREVIEW & CONTROLS --- */
 .preview-section {
     flex: 1;
     display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(0,0,0,0.2); 
+    justify-content: center; /* Centra orizzontalmente */
+    align-items: center;     /* Centra verticalmente */
+    background: #000;
+    padding: 40px;           /* Un po' di respiro dai bordi */
     border-radius: 20px;
     border: 1px solid #333;
     overflow: hidden;
-}
-
-#preview-canvas {
-    max-width: 100%;
-    max-height: 100%;
-    display: block;
-    image-rendering: -webkit-optimize-contrast;
+    position: relative;
 }
 
 .controls-section {
-    width: 350px;
+    width: 350px;      /* Larghezza fissa */
+    height: 100%;      /* Prende tutta l'altezza disponibile */
     display: flex;
     flex-direction: column;
     background: #1d1d1d;
     border-radius: 20px;
     border: 1px solid #333;
-    flex-shrink: 0;
+    flex-shrink: 0;    /* Impedisce al flexbox di rimpicciolire i controlli */
 }
 
 .controls-scroll-area {
-    flex: 1;
-    overflow-y: auto;
+    flex: 1;           /* Occupa tutto lo spazio interno alla section */
+    overflow-y: auto;  /* Attiva lo scroll solo qui dentro */
     padding: 20px;
 }
 
@@ -355,31 +353,9 @@ input[type="file"]:hover::-webkit-file-upload-button {
 }
 
 /* --- INPUT TEXT & HEX (SICUREZZA OVERFLOW) --- */
-.hex-input-wrapper {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #0a0c10;
-    padding: 8px 12px;
-    border-radius: 8px;
-    border: 1px solid #444;
-    width: 110px; /* Larghezza fissa per evitare salti */
-    box-sizing: border-box;
-}
 
-.hex-input {
-    background: transparent;
-    border: none;
-    color: #00ffd4;
-    font-family: 'Consolas', monospace;
-    font-size: 0.9rem;
-    width: 100%; /* Si adatta al wrapper */
-    outline: none;
-    text-align: center;
-    overflow: hidden; /* Evita che il testo esca */
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
+
+
 
 .hex-prefix {
     color: #555;
@@ -1214,4 +1190,213 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
     opacity: 0.6;
     font-weight: bold;
 }
+
+/* Container della preview che sostituisce la canvas */
+.preview-section {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start; /* Evita che si allunghi verticalmente */
+    background: #000;
+    padding: 20px;
+    border-radius: 12px;
+    overflow: hidden; 
+    min-height: 400px; /* Assicura uno spazio minimo visibile */
+}
+
+.preview-stage {
+    position: relative;
+    width: 100%;
+    /* Blocca il rateo basato sulle tue misure 2650x1392 */
+    aspect-ratio: 2650 / 1392; 
+    background-color: #050d14;
+    overflow: hidden;
+    border-radius: 4px;
+    box-shadow: 0 0 20px rgba(0,0,0,0.5);
+    /* Rimuoviamo il padding-top se usiamo aspect-ratio, o teniamolo come fallback */
+    height: auto; 
+}
+
+.layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    
+    /* FIX CRITICO: Forza il contenimento della maschera */
+    -webkit-mask-size: contain !important;
+    mask-size: contain !important;
+    -webkit-mask-repeat: no-repeat !important;
+    mask-repeat: no-repeat !important;
+    -webkit-mask-position: center !important;
+    mask-position: center !important;
+    
+    /* Impedisce al colore di espandersi oltre il box dell'immagine */
+    mask-clip: content-box;
+    -webkit-mask-clip: border-box; 
+}
+
+#sfondo-utente {
+    object-fit: cover; /* Lo sfondo deve coprire tutto */
+    z-index: 2;
+}
+
+.layer-blur {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 3;
+
+    /* 1. Colore più denso: usiamo più step per dare "peso" alla base */
+    /* Cambia rgba(18, 42, 79, ...) con il tuo colore primario */
+    background: linear-gradient(to top, 
+        rgba(18, 42, 79, 1.0) 0%,   /* Pieno alla base */
+        rgba(18, 42, 79, 0.9) 20%,  /* Resta denso più a lungo */
+        rgba(18, 42, 79, 0.4) 60%,  /* Inizia a sfumare a metà */
+        rgba(18, 42, 79, 0.0) 100%  /* Sparisce in cima */
+    );
+
+    /* 2. Blur potenziato: 40px è molto forte, crea un effetto seta */
+    backdrop-filter: blur(40px) saturate(150%) brightness(0.7);
+
+    /* 3. Maschera potenziata: usiamo una curva che mantiene il blur nitido più in basso */
+    -webkit-mask-image: linear-gradient(to top, 
+        rgba(0,0,0,1) 0%, 
+        rgba(0,0,0,1) 30%,    /* Il blur resta al 100% fino al 30% dell'altezza */
+        rgba(0,0,0,0) 100%
+    );
+    mask-image: linear-gradient(to top, 
+        rgba(0,0,0,1) 0%, 
+        rgba(0,0,0,1) 30%, 
+        rgba(0,0,0,0) 100%
+    );
+
+    pointer-events: none;
+}
+
+/* Z-Index per i vari componenti UI */
+#ui-prim2 { z-index: 10; }
+#ui-prim4 { z-index: 11; }
+#ui-prim1 { z-index: 12; }
+#ui-prim1rgb { z-index: 13; }
+#ui-accent1 { z-index: 14; }
+#ui-prim3 { z-index: 15; }
+#ui-neutral4 {
+    z-index: 16;
+    /* Forza il contenimento massimo */
+    object-fit: contain !important;
+}
+#ui-accent2 { z-index: 17; }
+#ui-prim8 { z-index: 18; }
+#logo {
+    position: absolute;
+    z-index: 20;
+    top: 40%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    max-width: 35%; /* Ridotto leggermente per eleganza */
+    max-height: 30%;
+    object-fit: contain; /* Mai deformare il logo */
+    width: auto;
+    height: auto;
+}
+
+
+
+.section-title {
+    font-family: 'Orbitron', sans-serif; /* Se lo hai, o un font sans-serif bold */
+    color: #00ffd4;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 4px;
+    font-size: 1.1rem;
+    margin-bottom: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+}
+
+.section-title::before, .section-title::after {
+    content: "";
+    height: 1px;
+    flex-grow: 1;
+    background: linear-gradient(90deg, transparent, rgba(0, 255, 212, 0.5), transparent);
+}
+
+
+
+.file-card-modern {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 10px;
+    transition: all 0.3s ease;
+}
+
+.file-card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.file-type-badge {
+    font-size: 9px;
+    background: var(--sol-color-accent-1);
+    color: #000;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: bold;
+}
+
+.file-visual-container {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.file-path-display {
+    flex-grow: 1;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    padding: 8px 12px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.file-name {
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.7);
+    text-overflow: ellipsis;
+    overflow: hidden;
+}
+
+.cyber-button-small {
+    background: transparent;
+    border: 1px solid var(--sol-color-accent-1);
+    color: var(--sol-color-accent-1);
+    padding: 8px 15px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.75rem;
+    font-weight: bold;
+    text-transform: uppercase;
+    transition: all 0.2s ease;
+}
+
+.cyber-button-small:hover {
+    background: var(--sol-color-accent-1);
+    color: #000;
+    box-shadow: 0 0 10px var(--sol-color-accent-1);
+}
+
 

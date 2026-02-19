@@ -1,10 +1,13 @@
-import { app, BrowserWindow, ipcMain, dialog, Notification, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, dialog, Notification, shell, protocol, net } from 'electron';
 import path from 'path';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 import fs from 'fs-extra';
 import * as asar from '@electron/asar';
 import { exec, execSync } from 'child_process';
 
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'starmod', privileges: { bypassCSP: true, stream: true, secure: true, supportFetchAPI: true } }
+]);
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -73,21 +76,31 @@ async function resetAppData() {
 
 
 function getPrefabPath(fileName) {
-    // 1. Rimuoviamo il prefisso "PREFAB:" per ottenere solo il nome del file
     const cleanFileName = fileName.replace(/^PREFAB:/i, '').trim();
     
-    // 2. Definiamo il percorso per la versione buildata (Production)
-    const prodPath = path.join(process.resourcesPath, 'prefab_themes', cleanFileName);
+    let baseDir;
+
+    if (app.isPackaged) {
+        // In PRODUZIONE: i file vengono solitamente copiati in resources/src/assets/...
+        // o dove hai configurato il builder (es. electron-builder)
+        console.log("Risoluzione prefab in modalità PRODUZIONE");
+        baseDir = path.join(process.resourcesPath, 'prefab_themes');
+    } else {
+        // In SVILUPPO (DEV): puntiamo alla cartella corretta nel tuo workspace
+        // __dirname è la cartella dove si trova main.js
+        console.log("Risoluzione prefab in modalità SVILUPPO");
+        baseDir = path.join(__dirname, 'src', 'assets', 'prefab_themes');
+    }
     
-    return prodPath
+    const finalPath = path.join(baseDir, cleanFileName);
+    
+    // Debug opzionale per vedere il percorso finale nel terminale
+    // console.log(`[Path Solver] Prefab risolto: ${finalPath}`);
+    
+    return finalPath;
 }
 
-function hexToRgbString(hex) {
-    const r = parseInt(hex.slice(1, 3), 16);
-    const g = parseInt(hex.slice(3, 5), 16);
-    const b = parseInt(hex.slice(5, 7), 16);
-    return `${r} ${g} ${b}`;
-}
+
 
 function checkAdminPrivileges() {
     return new Promise((resolve) => {
@@ -159,7 +172,6 @@ async function createWindow() {
         mainWindow = null;
     });
 }
-
 
 async function ensureDefaultThemes() {
     const userDataPath = app.getPath('userData');
@@ -618,28 +630,71 @@ ipcMain.handle('select-file', async (event, type) => {
     return canceled ? null : filePaths[0];
 });
 
-ipcMain.handle('check-file-exists', async (event, filePath) => {
+
+
+
+
+
+ipcMain.handle('check-file-exists-old', async (event, filePath) => {
     if (!filePath || filePath === "Nessun file selezionato") return false;
 
     try {
         let targetPath = filePath;
-
-        // Se è un prefab, risolviamo il percorso in base all'ambiente (Dev/Prod)
         if (filePath.startsWith('PREFAB:')) {
             targetPath = getPrefabPath(filePath);
         }
 
         const exists = fs.existsSync(targetPath);
         
-        // Questo log ti confermerà se nel build sta cercando nel posto giusto
-        console.log(`[FILE CHECK] Target: ${targetPath} | Esiste: ${exists}`);
-        
-        return exists;
+        // Se esiste, restituiamo un oggetto con il percorso "usabile" dall'HTML
+        return {
+            exists: exists,
+            url: exists ? `starmod://${targetPath}` : null
+        };
     } catch (err) {
-        console.error("Errore critico durante check-file-exists:", err);
-        return false;
+        return { exists: false, url: null };
     }
 });
+
+
+
+ipcMain.handle('check-file-exists', async (event, filePath) => {
+    console.log("--- DEBUG CHECK FILE ---");
+    console.log("Input ricevuto:", filePath);
+
+    if (!filePath || filePath === "Nessun file selezionato") {
+        console.log("Esito: Path vuoto o non valido");
+        return { exists: false, url: null };
+    }
+
+    try {
+        let targetPath = filePath;
+        
+        if (filePath.startsWith('PREFAB:')) {
+            targetPath = getPrefabPath(filePath);
+            console.log("Risolto come PREFAB:", targetPath);
+        } else if (filePath.startsWith('MASK:')) {
+            const fileName = filePath.replace('MASK:', '');
+            targetPath = isProd
+                ? path.join(process.resourcesPath, 'app.asar', 'src', 'assets', 'mask', fileName)
+                : path.join(__dirname, 'src', 'assets', 'mask', fileName);
+            console.log("Risolto come MASK:", targetPath);
+        }
+
+        const exists = fs.existsSync(targetPath);
+        console.log("Il file esiste fisicamente?", exists);
+        
+        const finalUrl = exists ? `starmod://${targetPath}` : null;
+        console.log("URL generato:", finalUrl);
+        
+        return { exists, url: finalUrl };
+    } catch (err) {
+        console.error("Errore nel check:", err);
+        return { exists: false, url: null };
+    }
+});
+
+
 
 
 ipcMain.handle('reset-app-data', async () => {
@@ -652,21 +707,49 @@ ipcMain.handle('reset-app-data', async () => {
     }
 });
 
-
+ipcMain.handle('get-app-version', () => {
+    return app.getVersion();
+});
 
 // --- AVVIO DELL'APP ---
+
 app.whenReady().then(async () => {
-    // 1. Prepara i file (Copia i temi se mancano)
-    await ensureDefaultThemes();
-    
-    // 2. Crea la finestra
-    createWindow();
 
+    protocol.handle('starmod', async (request) => {
+        // 1. Rimuovi lo schema starmod://
+        let urlString = request.url.replace('starmod://', '');
+        
+        // 2. IMPORTANTE: Rimuovi il timestamp (?t=...) per la ricerca sul disco
+        // ma tienilo per la richiesta web se necessario. 
+        // Qui lo puliamo completamente per ottenere il path pulito.
+        const cleanUrl = urlString.split('?')[0]; 
+        
+        let filePath = decodeURIComponent(cleanUrl);
 
+        // 3. Fix specifico per Windows
+        if (process.platform === 'win32') {
+            filePath = filePath.replace(/^\//, '');
+            if (/^[a-zA-Z]\//.test(filePath)) {
+                filePath = filePath[0] + ':' + filePath.substring(1);
+            }
+        }
 
-    app.on('activate', () => {
-        if (BrowserWindow.getAllWindows().length === 0) createWindow();
+        const finalPath = path.normalize(filePath);
+        
+        // Ora il log mostrerà il percorso pulito senza ?t=
+        console.log(`[Protocollo StarMod] FETCHING PULITO: ${finalPath}`);
+
+        try {
+            const fileUrl = pathToFileURL(finalPath).toString();
+            return net.fetch(fileUrl);
+        } catch (err) {
+            console.error('[Protocollo StarMod] Errore:', err);
+            return new Response('File non trovato', { status: 404 });
+        }
     });
+
+    await ensureDefaultThemes();
+    createWindow();
 });
 
 app.on('window-all-closed', () => {

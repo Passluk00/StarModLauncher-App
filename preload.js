@@ -13,6 +13,6 @@ contextBridge.exposeInMainWorld('api', {
     checkFileExists: (path) => ipcRenderer.invoke('check-file-exists', path),
     openExternal: (url) => shell.openExternal(url),
     resetAppData: () => ipcRenderer.invoke('reset-app-data'),
-    getAppVersion: () => process.env.npm_package_version || "1.0.0",
+    getAppVersion: () => ipcRenderer.invoke('get-app-version'),
 });
 
