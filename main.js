@@ -83,12 +83,10 @@ function getPrefabPath(fileName) {
     if (app.isPackaged) {
         // In PRODUZIONE: i file vengono solitamente copiati in resources/src/assets/...
         // o dove hai configurato il builder (es. electron-builder)
-        console.log("Risoluzione prefab in modalità PRODUZIONE");
         baseDir = path.join(process.resourcesPath, 'prefab_themes');
     } else {
         // In SVILUPPO (DEV): puntiamo alla cartella corretta nel tuo workspace
         // __dirname è la cartella dove si trova main.js
-        console.log("Risoluzione prefab in modalità SVILUPPO");
         baseDir = path.join(__dirname, 'src', 'assets', 'prefab_themes');
     }
     
@@ -260,160 +258,6 @@ ipcMain.handle('select-asar', async () => {
     }
 });
 
-
-// da cancellare appena testato
-ipcMain.handle('apply-theme-originale', async (event, { theme, asarPath }) => {
-    // 0. PREPARAZIONE PERCORSI
-    const backupPath = asarPath.replace('app.asar', 'app-backup.asar');
-    const unpackedSource = asarPath + ".unpacked";
-    const unpackedBackup = backupPath + ".unpacked";
-    const tempWorkDir = path.join(app.getPath('temp'), 'starmod_work');
-    const extractDir = path.join(tempWorkDir, 'extracted');
-    
-    // Forza la chiusura di RSI Launcher
-    try {
-        execSync('taskkill /F /IM "RSI Launcher.exe" /T', { stdio: 'ignore' });
-    } catch (e) { /* Già chiuso */ }
-
-    try {
-        // --- 1. GESTIONE BACKUP (ASAR + UNPACKED) ---
-        event.sender.send('download-progress', { percent: 5, status: "Verifica integrità file..." });
-        
-        process.noAsar = true; // Disabilita per copiare i file fisici
-
-        if (!fs.existsSync(backupPath)) {
-            console.log("Creazione backup ASAR principale...");
-            await fs.copy(asarPath, backupPath);
-            
-            // FONDAMENTALE: Se esiste la cartella .unpacked, copiala rinominandola come il backup
-            if (fs.existsSync(unpackedSource)) {
-                console.log("Creazione backup moduli nativi (.unpacked)...");
-                await fs.copy(unpackedSource, unpackedBackup);
-            }
-        }
-
-        // --- 2. PULIZIA E PREPARAZIONE ---
-        event.sender.send('download-progress', { percent: 10, status: "Preparazione spazio di lavoro..." });
-        if (fs.existsSync(tempWorkDir)) {
-            await fs.remove(tempWorkDir).catch(() => {});
-        }
-        await fs.ensureDir(extractDir);
-
-        // --- 3. ESTRAZIONE ---
-        event.sender.send('download-progress', { percent: 20, status: "Estrazione file originali..." });
-
-        try {
-            // Per l'estrazione, noAsar deve essere FALSE affinché il modulo asar legga il file come archivio
-            process.noAsar = false; 
-            
-            // asar.extractAll cercherà automaticamente 'app-backup.asar.unpacked' 
-            // per estrarre i file mancanti che hanno causato l'errore ENOENT
-            asar.extractAll(path.resolve(backupPath), path.resolve(extractDir));
-            
-            process.noAsar = true; // Riabilita per le modifiche ai file
-        } catch (asarErr) {
-            process.noAsar = true;
-            throw new Error(`Errore Estrazione: ${asarErr.message}`);
-        }
-
-        const internalAppPath = path.join(extractDir, 'app');
-
-        // --- 4. SOSTITUZIONE ASSET ---
-        event.sender.send('download-progress', { percent: 45, status: "Sostituzione file multimediali..." });
-        const assetTasks = [
-            { id: 'video', subDir: 'videos', original: 'sc_bg_video.webm' },
-            { id: 'audio', subDir: 'musics', original: 'SC_PMC_Main_Theme_23LUFS.ogg' },
-            { id: 'image', subDir: 'images', original: 'sc_bg_fallback.jpg' },
-            { id: 'logo', subDir: 'logos', original: 'sc-game-logo-wide.svg' }
-        ];
-
-        for (const asset of assetTasks) {
-            let userFile = theme.assets?.[asset.id];
-            
-            if (userFile) {
-                // Risoluzione dinamica: Prefab o Percorso Utente
-                const finalSourcePath = userFile.startsWith('PREFAB:') 
-                    ? getPrefabPath(userFile) 
-                    : userFile;
-
-                if (fs.existsSync(finalSourcePath)) {
-                    const destPath = path.join(internalAppPath, 'assets', asset.subDir, asset.original);
-                    await fs.ensureDir(path.dirname(destPath));
-                    await fs.copy(finalSourcePath, destPath, { overwrite: true });
-                }
-            }
-        }
-
-        // --- 5. PATCH INTERFACCIA ---
-        event.sender.send('download-progress', { percent: 65, status: "Personalizzazione interfaccia..." });
-        const indexPath = path.join(internalAppPath, 'index.html');
-        if (fs.existsSync(indexPath)) {
-            let html = await fs.readFile(indexPath, 'utf8');
-            if (!html.includes('(StarMod)')) {
-                html = html.replace(/id="app-version">([^<]+)/, 'id="app-version">$1 (StarMod)');
-                await fs.writeFile(indexPath, html);
-            }
-        }
-
-        // --- 6. MODIFICA COLORI ---
-        event.sender.send('download-progress', { percent: 80, status: "Applicazione colori..." });
-        const jsFolder = path.join(internalAppPath, 'static', 'js');
-        if (fs.existsSync(jsFolder)) {
-            const files = await fs.readdir(jsFolder);
-            const mainJsFile = files.find(f => f.startsWith('main.') && f.endsWith('.js'));
-            if (mainJsFile) {
-                const mainJsPath = path.join(jsFolder, mainJsFile);
-                let jsContent = await fs.readFile(mainJsPath, 'utf8');
-                COLOR_MAP.forEach(c => {
-                    const newColor = theme.colors[c.id];
-                    if (newColor) jsContent = jsContent.replace(new RegExp(c.original, 'gi'), newColor);
-                });
-                await fs.writeFile(mainJsPath, jsContent);
-            }
-        }
-
-        // --- 7. RICOMPILAZIONE ASAR ---
-        event.sender.send('download-progress', { percent: 90, status: "Ricostruzione pacchetto..." });
-        const finalAsarTemp = path.join(tempWorkDir, 'app_final.asar');
-        
-        process.noAsar = false;
-        await asar.createPackage(extractDir, finalAsarTemp);
-        process.noAsar = true;
-
-        // --- 8. FINALIZZAZIONE ---
-        event.sender.send('download-progress', { percent: 98, status: "Installazione nel Launcher..." });
-        
-        const winTempPath = path.normalize(finalAsarTemp);
-        const winDestPath = path.normalize(asarPath);
-
-        // Uso di shell nativa per evitare lock dei file
-        try {
-            execSync(`cmd /c copy /y "${winTempPath}" "${winDestPath}"`, { stdio: 'pipe' });
-        } catch (copyErr) {
-            // Se fallisce (permessi o file occupato), proviamo con rename
-            const oldPath = winDestPath + ".old";
-            if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
-            fs.renameSync(winDestPath, oldPath);
-            fs.copySync(winTempPath, winDestPath);
-        }
-
-        process.noAsar = false; 
-        
-        new Notification({
-            title: 'StarMod Launcher',
-            body: 'Tema applicato con successo!',
-        }).show();
-
-        event.sender.send('download-progress', { percent: 100, status: "Installazione completata!" });
-
-        return { success: true };
-
-    } catch (error) {
-        process.noAsar = false;
-        console.error("ERRORE DURANTE L'APPLICAZIONE:", error);
-        return { success: false, error: error.message };
-    }
-});
 
 ipcMain.handle('apply-theme', async (event, { theme, asarPath }) => {
     // 0. PREPARAZIONE PERCORSI
@@ -659,11 +503,7 @@ ipcMain.handle('check-file-exists-old', async (event, filePath) => {
 
 
 ipcMain.handle('check-file-exists', async (event, filePath) => {
-    console.log("--- DEBUG CHECK FILE ---");
-    console.log("Input ricevuto:", filePath);
-
     if (!filePath || filePath === "Nessun file selezionato") {
-        console.log("Esito: Path vuoto o non valido");
         return { exists: false, url: null };
     }
 
@@ -672,20 +512,16 @@ ipcMain.handle('check-file-exists', async (event, filePath) => {
         
         if (filePath.startsWith('PREFAB:')) {
             targetPath = getPrefabPath(filePath);
-            console.log("Risolto come PREFAB:", targetPath);
+            
         } else if (filePath.startsWith('MASK:')) {
             const fileName = filePath.replace('MASK:', '');
             targetPath = isProd
                 ? path.join(process.resourcesPath, 'app.asar', 'src', 'assets', 'mask', fileName)
-                : path.join(__dirname, 'src', 'assets', 'mask', fileName);
-            console.log("Risolto come MASK:", targetPath);
+                : path.join(__dirname, 'src', 'assets', 'mask', fileName);    
         }
 
         const exists = fs.existsSync(targetPath);
-        console.log("Il file esiste fisicamente?", exists);
-        
         const finalUrl = exists ? `starmod://${targetPath}` : null;
-        console.log("URL generato:", finalUrl);
         
         return { exists, url: finalUrl };
     } catch (err) {
@@ -735,9 +571,6 @@ app.whenReady().then(async () => {
         }
 
         const finalPath = path.normalize(filePath);
-        
-        // Ora il log mostrerà il percorso pulito senza ?t=
-        console.log(`[Protocollo StarMod] FETCHING PULITO: ${finalPath}`);
 
         try {
             const fileUrl = pathToFileURL(finalPath).toString();

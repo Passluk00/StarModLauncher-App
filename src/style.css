@@ -1200,7 +1200,6 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
     padding: 20px;
     border-radius: 12px;
     overflow: hidden; 
-    min-height: 400px; /* Assicura uno spazio minimo visibile */
 }
 
 .preview-stage {
@@ -1224,22 +1223,26 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
     height: 100%;
     pointer-events: none;
     
-    /* FIX CRITICO: Forza il contenimento della maschera */
-    -webkit-mask-size: contain !important;
-    mask-size: contain !important;
+    /* Cambia da contain a 100% 100% */
+    -webkit-mask-size: 100% 100% !important;
+    mask-size: 100% 100% !important;
+    
     -webkit-mask-repeat: no-repeat !important;
     mask-repeat: no-repeat !important;
-    -webkit-mask-position: center !important;
-    mask-position: center !important;
-    
-    /* Impedisce al colore di espandersi oltre il box dell'immagine */
-    mask-clip: content-box;
-    -webkit-mask-clip: border-box; 
 }
 
-#sfondo-utente {
-    object-fit: cover; /* Lo sfondo deve coprire tutto */
-    z-index: 2;
+
+
+
+#sfondo-video, #sfondo-utente {
+    position: absolute; /* Fondamentale per attivare lo z-index */
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover; /* Copre tutto senza distorcere */
+    z-index: 3;        /* Sopra l'img (se questa ha z-index 1 o 2) */
+    pointer-events: none; /* Evita che il video intercetti i click destinati ai bottoni */
 }
 
 .layer-blur {
@@ -1248,7 +1251,7 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
     left: 0;
     width: 100%;
     height: 100%;
-    z-index: 3;
+    z-index: 4;
 
     /* 1. Colore più denso: usiamo più step per dare "peso" alla base */
     /* Cambia rgba(18, 42, 79, ...) con il tuo colore primario */
@@ -1397,6 +1400,151 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
     background: var(--sol-color-accent-1);
     color: #000;
     box-shadow: 0 0 10px var(--sol-color-accent-1);
+}
+
+
+
+.credits-line {
+    margin-top: 15px;
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.6);
+    text-align: center;
+}
+
+.highlight-name {
+    color: #00ffd4; /* Il tuo colore ciano/neon */
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-shadow: 0 0 8px rgba(0, 255, 212, 0.4);
+    /* Se vuoi renderlo cliccabile o più interattivo: */
+    cursor: default;
+}
+
+/* Container principale che oscura lo sfondo */
+#confirm-wipe-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(7, 2, 2, 0.85); /* Sfondo scurissimo con tinta rossa */
+    backdrop-filter: blur(8px);      /* Sfocatura dello sfondo app */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+    padding: 20px;
+}
+
+#confirm-wipe-modal.hidden {
+    display: none !important;
+}
+
+/* Il Box del Modale */
+.danger-theme {
+    background: rgba(20, 10, 10, 0.95);
+    border: 1px solid #ff4444;
+    border-top: 4px solid #ff4444; /* Top bar più spessa per enfasi */
+    border-radius: 4px;            /* Angoli quasi netti, stile industriale */
+    max-width: 450px;
+    width: 100%;
+    padding: 30px;
+    box-shadow: 0 0 50px rgba(255, 68, 68, 0.15), 
+                inset 0 0 20px rgba(255, 68, 68, 0.05);
+    animation: modalSlideIn 0.3s ease-out;
+}
+
+/* Animazione di entrata */
+@keyframes modalSlideIn {
+    from { transform: translateY(-20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+/* Titolo ⚠️ */
+.danger-theme h2 {
+    color: #ff4444;
+    font-family: 'Orbitron', sans-serif; /* Se lo hai caricato, altrimenti sans-serif */
+    font-size: 1.5rem;
+    margin-top: 0;
+    letter-spacing: 2px;
+    text-shadow: 0 0 10px rgba(255, 68, 68, 0.5);
+    text-transform: uppercase;
+}
+
+/* Testo descrizione */
+.danger-theme p {
+    color: #cccccc;
+    line-height: 1.6;
+    font-size: 0.95rem;
+    margin-bottom: 25px;
+}
+
+/* Barra luminosa pulsante */
+.danger-glow-bar {
+    height: 1px;
+    width: 100%;
+    background: linear-gradient(90deg, transparent, #ff4444, transparent);
+    margin: 20px 0;
+    opacity: 0.6;
+    animation: pulseGlow 2s infinite ease-in-out;
+}
+
+@keyframes pulseGlow {
+    0%, 100% { opacity: 0.3; transform: scaleX(0.9); }
+    50% { opacity: 0.8; transform: scaleX(1); }
+}
+
+/* Container bottoni */
+.danger-theme .modal-buttons {
+    display: flex;
+    gap: 15px;
+    justify-content: flex-end;
+}
+
+/* Bottone Annulla */
+#cancel-wipe {
+    background: transparent;
+    color: #888;
+    border: 1px solid #444;
+    padding: 10px 25px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    font-weight: bold;
+}
+
+#cancel-wipe:hover {
+    color: white;
+    border-color: #666;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+/* Bottone Pericolo (Sì, Cancella) */
+.danger-btn-glow {
+    background: rgba(255, 68, 68, 0.15);
+    color: #ff4444;
+    border: 1px solid #ff4444;
+    padding: 10px 25px;
+    font-weight: bold;
+    cursor: pointer;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    position: relative;
+    overflow: hidden;
+}
+
+.danger-btn-glow:hover {
+    background: #ff4444;
+    color: white;
+    box-shadow: 0 0 20px rgba(255, 68, 68, 0.5);
+    transform: translateY(-2px);
+}
+
+.danger-btn-glow:active {
+    transform: translateY(0);
 }
 
 

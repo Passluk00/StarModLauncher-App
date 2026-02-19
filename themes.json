@@ -70,5 +70,177 @@
       "image": "PREFAB:sc_bg_fallback.jpg",
       "logo": "PREFAB:star-kitten.png"
     }
+  },
+  {
+    "name": "Oled",
+    "colors": {
+      "--sol-color-primary-1": "#000000",
+      "--sol-color-primary-1-rgb": "67 67 67",
+      "--sol-color-primary-2": "#000000",
+      "--sol-color-primary-2-rgb": "0 0 0",
+      "--sol-color-primary-3": "#000000",
+      
+      "--sol-color-primary-3-rgb": "0 0 0",
+      "--sol-color-primary-4": "#000000",
+      "--sol-color-primary-4-rgb": "0 0 0",
+      "--sol-color-primary-5": "#000000",
+      "--sol-color-primary-5-rgb": "0 0 0",
+      "--sol-color-primary-6": "#000000",
+      "--sol-color-primary-6-rgb": "0 0 0",
+      "--sol-color-primary-7": "#FFFFFF",
+      "--sol-color-primary-7-rgb": "255 255 255",
+      "--sol-color-primary-8": "#FFFFFF",
+      "--sol-color-primary-8-rgb": "255 255 255",
+
+      "--sol-color-neutral-1": "#434343",
+      "--sol-color-neutral-1-rgb": "67 67 67",
+      
+      "--sol-color-accent-1": "#FFFFFF",
+      "--sol-color-accent-1-rgb": "255 255 255",
+      "--sol-color-accent-2": "#FFFFFF",
+      "--sol-color-accent-2-rgb": "255 255 255",
+      "--sol-color-accent-3": "#FFFFFF",
+      "--sol-color-accent-3-rgb": "255 255 255",
+
+      "--sol-c-game-page-background": "0 0 0"
+    },
+    "assets": {
+      "video": null,
+      "audio": null,
+      "image": "PREFAB:sc_bg_fallback_oled.jpg",
+      "logo": null
+    }
+  },
+  {
+    "name": "Miku",
+    "colors": {
+      "--sol-color-primary-1": "#073E72",
+      "--sol-color-primary-1-rgb": "7 62 114",
+      
+      "--sol-color-primary-2": "#1761A6",
+      "--sol-color-primary-2-rgb": "23 97 166",
+      
+      "--sol-color-primary-3": "#004F99",
+      "--sol-color-primary-3-rgb": "0 79 153",
+      
+      "--sol-color-primary-4": "#227A99",
+      "--sol-color-primary-4-rgb": "34 122 153",
+      "--sol-color-primary-5": "#2f96b6",
+      "--sol-color-primary-5-rgb": "47 150 182",
+      "--sol-color-primary-6": "#34b1d5",
+      "--sol-color-primary-6-rgb": "52 177 213",
+      "--sol-color-primary-7": "#5ccfe6",
+      "--sol-color-primary-7-rgb": "92 207 230",
+      "--sol-color-primary-8": "#a8e7f5",
+      "--sol-color-primary-8-rgb": "168 231 245",
+
+      "--sol-color-neutral-1": "#000",
+      "--sol-color-neutral-1-rgb": "0 0 0",
+      
+      "--sol-color-accent-1": "#00B5E2",
+      "--sol-color-accent-1-rgb": "0 181 226",
+      "--sol-color-accent-2": "#00eaff",
+      "--sol-color-accent-2-rgb": "0 234 255",
+      "--sol-color-accent-3": "#3DD8FF",
+      "--sol-color-accent-3-rgb": "61 216 255",
+
+      "--sol-c-game-page-background": "7 91 127"
+    },
+    "assets": {
+      "video": null,
+      "audio": "PREFAB:miku.ogg",
+      "image": "PREFAB:sc_bg_fallback_miku.jpg",
+      "logo": null
+    }
+  },
+  {
+    "name": "Guardian",
+    "colors": {
+      "--sol-color-primary-1": "#05101a",
+      "--sol-color-primary-1-rgb": "5 16 26",
+      
+      "--sol-color-primary-2": "#0a2030",
+      "--sol-color-primary-2-rgb": "10 32 48",
+      
+      "--sol-color-primary-3": "#0f2f45",
+      "--sol-color-primary-3-rgb": "15 47 69",
+      
+      "--sol-color-primary-4": "#143e5b",
+      "--sol-color-primary-4-rgb": "20 62 91",
+
+      "--sol-color-primary-5": "#194d70",
+      "--sol-color-primary-5-rgb": "25 77 112",
+      
+      "--sol-color-primary-6": "#1e5c86",
+      "--sol-color-primary-6-rgb": "30 92 134",
+
+      "--sol-color-primary-7": "#236b9b",
+      "--sol-color-primary-7-rgb": "35 107 155",
+      
+      "--sol-color-primary-8": "#339BCC",
+      "--sol-color-primary-8-rgb": "40 122 161",
+
+      "--sol-color-neutral-1": "#0d0d0d",
+      "--sol-color-neutral-1-rgb": "13 13 13",
+      
+      "--sol-color-accent-1": "#4a90e2",
+      "--sol-color-accent-1-rgb": "74 144 226",
+      
+      "--sol-color-accent-2": "#5a9fd4",
+      "--sol-color-accent-2-rgb": "90 159 212",
+      
+      "--sol-color-accent-3": "#6aaee6",
+      "--sol-color-accent-3-rgb": "106 174 230",
+
+      "--sol-c-game-page-background": "4 12 20"
+    },
+    "assets": {
+      "video": null,
+      "audio": null,
+      "image": "PREFAB:guardian.jpg",
+      "logo": null
+    }
+  },
+  {
+    "name": "Cascom",
+    "colors": {
+      "--sol-color-primary-1": "#143A52",
+      "--sol-color-primary-2": "#143A52",
+      "--sol-color-primary-3": "#1E577B",
+      "--sol-color-primary-4": "#3289C0",
+      "--sol-color-primary-5": "#2874A4",
+      "--sol-color-primary-6": "#3292CD",
+      "--sol-color-primary-7": "#98C8E6",
+      "--sol-color-primary-8": "#D6E9F5",
+
+      "--sol-color-neutral-1": "#000",
+
+      "--sol-color-accent-1": "#6DB9F8",
+      "--sol-color-accent-2": "#9ED0FA",
+      "--sol-color-accent-3": "#CEE7FC",
+
+      "--sol-c-game-page-background": "12 34 49",
+
+      "--sol-color-primary-1-rgb": "20 58 82",
+      "--sol-color-primary-2-rgb": "20 58 82",
+      "--sol-color-primary-3-rgb": "30 87 123",
+      "--sol-color-primary-4-rgb": "50 137 192",
+      "--sol-color-primary-5-rgb": "40 116 164",
+      "--sol-color-primary-6-rgb": "50 146 205",
+      "--sol-color-primary-7-rgb": "152 200 230",
+      "--sol-color-primary-8-rgb": "214 233 245",
+      
+      "--sol-color-neutral-1-rgb": "0 0 0",
+
+      "--sol-color-accent-1-rgb": "109 185 248",
+      "--sol-color-accent-2-rgb": "158 208 250",
+      "--sol-color-accent-3-rgb": "206 231 252"
+    },
+    "assets": {
+      "video": "PREFAB:sc_bg_video_cascom.webm",
+      "audio": "PREFAB:cascom.ogg",
+      "image": "PREFAB:cascom.webp",
+      "logo": null
+    }
   }
 ]

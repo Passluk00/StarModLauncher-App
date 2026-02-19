@@ -75,5 +75,15 @@
   "--sol-color-accent-1": "Ссылки и Интерфейс",
   "--sol-color-accent-2": "Логотип и Контуры",
   "--sol-color-accent-3": "Кнопка Запуска (Hover)",
-  "--sol-c-game-page-background": "Размытие"
+  "--sol-c-game-page-background": "Размытие",
+  "about_license": "Лицензия:",
+  "shout-out": "Особая благодарность",
+  "shout-out-suffix": "за темы.",
+  "settings_danger_title": "Опасная зона",
+  "modal_wipe_desc": "Сбросить все данные приложения.",
+  "btn_wipe": "Очистить всё",
+  "modal_wipe_confirm_title": "⚠️ ВНИМАНИЕ",
+  "modal_wipe_warning_text": "Это действие удалит все темы и настройки. Это действие необратимо.",
+  "btn_wipe_cancel": "ОТМЕНА",
+  "btn_confirm_wipe": "ДА, УДАЛИТЬ ВСЁ"
 }

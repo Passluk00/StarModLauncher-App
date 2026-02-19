@@ -75,5 +75,15 @@
   "--sol-color-accent-1": "链接和界面",
   "--sol-color-accent-2": "Logo 和轮廓",
   "--sol-color-accent-3": "启动按钮 (悬停)",
-  "--sol-c-game-page-background": "模糊"
+  "--sol-c-game-page-background": "模糊",
+  "about_license": "许可证:",
+  "shout-out": "特别感谢",
+  "shout-out-suffix": "提供的主题。",
+  "settings_danger_title": "危险区域",
+  "modal_wipe_desc": "重置所有应用程序数据。",
+  "btn_wipe": "清除全部",
+  "modal_wipe_confirm_title": "⚠️ 警告",
+  "modal_wipe_warning_text": "此操作将删除所有主题和配置。操作不可逆。",
+  "btn_wipe_cancel": "取消",
+  "btn_confirm_wipe": "是的，清除所有数据"
 }

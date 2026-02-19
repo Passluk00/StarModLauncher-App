@@ -75,5 +75,15 @@
   "--sol-color-accent-1": "Linki i Interfejs",
   "--sol-color-accent-2": "Logo i Kontury",
   "--sol-color-accent-3": "Przycisk Startu (Hover)",
-  "--sol-c-game-page-background": "Rozmycie"
+  "--sol-c-game-page-background": "Rozmycie",
+  "about_license": "Licencja:",
+  "shout-out": "Specjalne podziękowania dla",
+  "shout-out-suffix": "za motywy.",
+  "settings_danger_title": "Strefa Niebezpieczna",
+  "modal_wipe_desc": "Zresetuj wszystkie dane aplikacji.",
+  "btn_wipe": "Wyczyść wszystko",
+  "modal_wipe_confirm_title": "⚠️ UWAGA",
+  "modal_wipe_warning_text": "To działanie usunie wszystkie motywy i konfiguracje. Tej operacji nie można cofnąć.",
+  "btn_wipe_cancel": "ANULUJ",
+  "btn_confirm_wipe": "TAK, USUŃ WSZYSTKO"
 }

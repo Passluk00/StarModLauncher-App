@@ -117,6 +117,7 @@
                             <div class="layer layer-base"></div>
                             
                             <img src="" class="layer" id="sfondo-utente">
+                            <video id="sfondo-video" autoplay loop muted playsinline class="bg-layer" style="display: none; pointer-events: none;"></video>
 
                             <div class="layer layer-blur"></div>
 
@@ -220,9 +221,16 @@
                             class="settings-link"
                             style="color: #6fb2dc;"
                             >StarModLauncher-App</a>
+                        <span data-i18n="about_license">Licenza:</span><span>MIT</span>
                     </div>
                 </div>
 
+                <p class="credits-line">
+                    <span data-i18n="shout-out">Un ringraziamento speciale a</span> 
+                    <span class="highlight-name">Namelesss</span> 
+                    <span data-i18n="shout-out-suffix">per i Temi.</span>
+                </p>
+                
                 <div class="settings-section danger" >
                     <h4 data-i18n="settings_danger_title">Zona Pericolosa</h4>
                     <p data-i18n="modal_wipe_desc">Resetta tutti i dati dell'applicazione.</p>
@@ -237,6 +245,23 @@
             </div>
         </div>
     </div>
+
+    <div id="confirm-wipe-modal" class="modal hidden">
+        <div class="modal-content danger-theme">
+            <div class="modal-header">
+                <h2 data-i18n="modal_wipe_confirm_title">⚠️ ATTENZIONE</h2>
+            </div>
+            <div class="modal-body">
+                <p data-i18n="modal_wipe_warning_text">Questa azione cancellerà tutti i temi e le configurazioni. Non potrai tornare indietro.</p>
+                <div class="danger-glow-bar"></div>
+            </div>
+            <div class="modal-buttons">
+                <button id="cancel-wipe" class="secondary" data-i18n="btn_wipe_cancel">Annulla</button>
+                <button id="confirm-wipe-final" class="danger-btn-glow" data-i18n="btn_confirm_wipe">SÌ, CANCELLA TUTTO</button>
+            </div>
+        </div>
+    </div>
+
 
     <div id="toast-container" class="toast-container"></div>
 

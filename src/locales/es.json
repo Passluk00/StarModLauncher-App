@@ -75,5 +75,15 @@
   "--sol-color-accent-1": "Enlaces e Interfaz",
   "--sol-color-accent-2": "Logo y Contornos",
   "--sol-color-accent-3": "Botón Inicio (Hover)",
-  "--sol-c-game-page-background": "Desenfoque"
+  "--sol-c-game-page-background": "Desenfoque",
+  "about_license": "Licencia:",
+  "shout-out": "Un agradecimiento especial a",
+  "shout-out-suffix": "por los Temas.",
+  "settings_danger_title": "Zona de Peligro",
+  "modal_wipe_desc": "Restablecer todos los datos de la aplicación.",
+  "btn_wipe": "Borrar todo",
+  "modal_wipe_confirm_title": "⚠️ ATENCIÓN",
+  "modal_wipe_warning_text": "Esta acción eliminará todos los temas y configuraciones. No se puede deshacer.",
+  "btn_wipe_cancel": "CANCELAR",
+  "btn_confirm_wipe": "SÍ, BORRAR TODO"
 }

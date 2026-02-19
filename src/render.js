@@ -138,8 +138,8 @@ async function verifyThemeFiles(theme) {
     return true;
 }
 
-
-async function initPicker() {
+// vecchio
+async function initPickerOld() {
     const container = document.querySelector('.controls');
     if (!container) return;
     container.innerHTML = '';
@@ -281,26 +281,210 @@ async function initPicker() {
                 if (!activeTheme.assets) activeTheme.assets = {};
                 activeTheme.assets[media.id] = path;
                 
-                // Ottieni l'URL sicuro per il rendering (starmod://...)
+                // 1. Ottieni l'URL sicuro e gestisci l'anti-cache
                 const check = await window.api.checkFileExists(path);
-                const safeUrl = check.exists ? check.url : path;
+                // Aggiungiamo il timestamp per forzare il refresh immediato della preview
+                const safeUrl = check.exists ? `${check.url.replace(/\\/g, '/')}?t=${new Date().getTime()}` : path;
 
                 const fileName = path.split(/[\\/]/).pop();
                 const displayEl = document.querySelector(`#path-${media.id} .file-name`);
                 if (displayEl) displayEl.innerText = fileName;
                 
-                // Anteprime immediate usando l'URL sicuro
+                // 2. Anteprime immediate intelligenti
                 if (media.id === 'logo') {
                     const el = document.getElementById('logo');
                     if (el) el.src = safeUrl;
                 }
+
                 if (media.id === 'image') {
-                    const el = document.getElementById('sfondo-utente');
-                    if (el) el.src = safeUrl;
+                    const imgEl = document.getElementById('sfondo-utente');
+                    const vidEl = document.getElementById('sfondo-video');
+                    
+                    // Controlliamo se il file selezionato è un video
+                    const isVideo = path.toLowerCase().match(/\.(mp4|webm|ogv|mov)/);
+
+                    if (isVideo && vidEl) {
+                        // Nascondi immagine, mostra e avvia video
+                        if (imgEl) imgEl.style.display = "none";
+                        vidEl.src = safeUrl;
+                        vidEl.style.display = "block";
+                        vidEl.play().catch(e => console.warn("Errore autoplay preview:", e));
+                    } else if (imgEl) {
+                        // Nascondi video, mostra immagine
+                        if (vidEl) {
+                            vidEl.pause();
+                            vidEl.style.display = "none";
+                            vidEl.src = "";
+                        }
+                        imgEl.src = safeUrl;
+                        imgEl.style.display = "block";
+                    }
                 }
 
+                // 3. Salva tutto
                 await window.api.saveThemes(themes);
                 showToast(translations.toast_file_updated || "Media aggiornato", "success");
+            }
+        };
+    });
+}
+
+
+async function initPicker() {
+    const container = document.querySelector('.controls');
+    if (!container) return;
+    container.innerHTML = '';
+
+    await verifyThemeFiles(activeTheme);
+
+    // 1. CREAZIONE SEZIONI
+    const sectionMain = createSection(translations.groupMain || "Interfaccia Principale");
+    const sectionMenu = createSection(translations.groupMenu || "Menu");
+    const sectionMedia = createSection(translations.groupFiles || "File Multimediali");
+
+    container.appendChild(sectionMain);
+    container.appendChild(sectionMenu);
+    container.appendChild(sectionMedia);
+
+    const mainContent = sectionMain.querySelector('.section-content');
+    const menuContent = sectionMenu.querySelector('.section-content');
+
+    // 2. GENERAZIONE COLOR PICKERS
+    COLOR_MAP.forEach(target => {
+        const safeId = target.id.replace(/-/g, '_');
+        const card = document.createElement('div');
+        card.className = 'picker-card';
+        
+        let rawColor = activeTheme.colors[target.id] || target.original;
+        const currentColor = rgbStringToHex(rawColor);
+        const translatedLabel = translations[target.id] || target.label;
+        const previewPath = `assets/previews/${target.preview || 'default.png'}`;
+
+        card.innerHTML = `
+            <div class="picker-header">
+                <label>${translatedLabel}</label>
+                <div class="info-icon">
+                    <i>i</i>
+                    <div class="info-tooltip">
+                        <img src="${previewPath}" alt="Preview" class="preview-img">
+                    </div>
+                </div>
+            </div>
+            <div id="picker-${safeId}" class="picker-element"></div>
+            <div class="hex-input-wrapper">
+                <span class="hex-prefix">#</span>
+                <input type="text" class="hex-input" id="input-${safeId}" 
+                    value="${currentColor.replace('#', '').toUpperCase()}" spellcheck="false" maxlength="6">
+            </div>
+        `;
+
+        const cleanId = target.id.replace(/--sol-color-/g, '').replace(/-/g, '').toLowerCase();
+        const menuGroup = ['neutral1', 'neutral1rgb', 'accent3', 'primary5', 'primary7'];
+
+        if (menuGroup.includes(cleanId)) {
+            menuContent.appendChild(card);
+        } else {
+            mainContent.appendChild(card);
+        }
+
+        const picker = new iro.ColorPicker(`#picker-${safeId}`, {
+            width: 140,
+            color: currentColor,
+            handleRadius: 6,
+            borderWidth: 1,
+            borderColor: "#ffffff20",
+            layout: [{ component: iro.ui.Wheel }, { component: iro.ui.Slider, options: { sliderType: 'value' } }]
+        });
+
+        const inputField = document.getElementById(`input-${safeId}`);
+
+        const applyUpdate = (hex) => {
+            const upHex = hex.toUpperCase();
+            inputField.value = upHex.replace('#', '');
+            document.documentElement.style.setProperty(target.id, upHex);
+            
+            if (LAYER_BINDINGS[target.id]) {
+                const layerElement = document.querySelector(`.${LAYER_BINDINGS[target.id]}`);
+                if (layerElement) layerElement.style.backgroundColor = upHex;
+            }
+
+            if (target.id === "--sol-c-game-page-background") updateColorPreviewOnly(target.id, upHex);
+            updateColorLogic(target.id, upHex);
+        };
+
+        picker.on('color:change', (color) => applyUpdate(color.hexString));
+        inputField.addEventListener('input', (e) => {
+            let val = e.target.value.trim();
+            if (val.length === 6 && /^[0-9A-F]{6}$/i.test(val)) {
+                const hexVal = '#' + val;
+                picker.color.set(hexVal);
+                applyUpdate(hexVal);
+            }
+        });
+
+        applyUpdate(currentColor); 
+    });
+
+    // 3. SEZIONE MEDIA - LOGICA VIDEO IMPLEMENTATA
+    const mediaConfigs = [
+        { id: 'video', labelKey: 'media_video', ext: 'video', accept: '.mp4,.webm,.ogv' },
+        { id: 'audio', labelKey: 'media_audio', ext: 'audio', accept: '.mp3,.wav,.ogg' },
+        { id: 'image', labelKey: 'media_image', ext: 'image', accept: '.jpg,.png,.webp' },
+        { id: 'logo', labelKey: 'media_logo', ext: 'logo', accept: '.png,.svg,.webp' }
+    ];
+
+    const mediaContent = sectionMedia.querySelector('.section-content');
+
+    // IMPORTANTE: Prima di generare i bottoni, forziamo l'aggiornamento multimediale
+    // Questo caricherà correttamente il video se già presente nel tema all'apertura
+    await updateThemeMedia();
+
+    mediaConfigs.forEach(media => {
+        const card = document.createElement('div');
+        card.className = 'file-card-modern';
+        
+        const translatedMediaLabel = translations[media.labelKey] || media.id;
+        const currentPath = activeTheme.assets?.[media.id] || translations.no_file_selected;
+        const displayFileName = currentPath.split(/[\\/]/).pop();
+
+        card.innerHTML = `
+            <div class="file-card-header">
+                <span class="file-type-badge">${media.id.toUpperCase()}</span>
+                <label>${translatedMediaLabel}</label>
+            </div>
+            <div class="file-visual-container">
+                <div class="file-path-display" id="path-${media.id}" title="${currentPath}">
+                    <span class="file-icon">📁</span>
+                    <span class="file-name">${displayFileName}</span>
+                </div>
+                <button id="btn-${media.id}" class="cyber-button-small">
+                    ${translations.btn_select_file || 'SFOGLIA'}
+                </button>
+            </div>
+        `;
+        
+        mediaContent.appendChild(card);
+
+        document.getElementById(`btn-${media.id}`).onclick = async () => {
+            const path = await window.api.selectFile({
+                type: media.ext,
+                extensions: media.accept
+            });
+
+            if (path) {
+                if (!activeTheme.assets) activeTheme.assets = {};
+                activeTheme.assets[media.id] = path;
+                
+                // Aggiorna visivamente il nome del file nella card
+                const fileName = path.split(/[\\/]/).pop();
+                const displayEl = document.querySelector(`#path-${media.id} .file-name`);
+                if (displayEl) displayEl.innerText = fileName;
+                
+                // SALVA E AGGIORNA TUTTA LA PREVIEW (Chiamata alla funzione sopra)
+                await window.api.saveThemes(themes);
+                await updateThemeMedia(); 
+                
+                showToast("Media aggiornato", "success");
             }
         };
     });
@@ -442,40 +626,6 @@ async function init() {
 }
 
 
-// cerca i file del tema e aggiorna le immagini di sfondo e logo nella preview in base al tema attivo, con fallback se mancano
-
-/*
-async function updatePreviewMedia() {
-    if (!activeTheme) return;
-
-    const sfondoImg = document.getElementById('sfondo-utente');
-    const logoImg = document.getElementById('logo');
-
-    // Funzione di utilità interna per pulire il codice
-    const getSafeUrl = async (path, fallback) => {
-        const target = (path && path !== "") ? path : fallback;
-        const res = await window.api.checkFileExists(target);
-        
-        if (res.exists && res.url) {
-            // Applica starmod://, corregge i backslash e aggiunge anti-cache
-            return `${res.url.replace(/\\/g, '/')}?t=${new Date().getTime()}`;
-        }
-        // Se proprio tutto fallisce, prova il percorso relativo (asset interni)
-        return fallback; 
-    };
-
-    if (sfondoImg) {
-        sfondoImg.src = await getSafeUrl(activeTheme.assets?.image, "MASK:sc_bg_fallback_serap.jpg");
-    }
-
-    if (logoImg) {
-        logoImg.src = await getSafeUrl(activeTheme.assets?.logo, "MASK:sc-game-logo-wide.svg");
-    }
-}
-*/
-
-
-
 // Questa funzione aggiorna SOLO la grafica, senza salvare nulla nel JSON
 function updateColorPreviewOnly(targetId, hex) {
     // Gestione Sfondo Pagina (Layer Blur)
@@ -509,7 +659,6 @@ function updateColorPreviewOnly(targetId, hex) {
     }
 }
 
-// Modifichiamo la updateColorLogic originale per usare questa nuova funzione
 function updateColorLogic(targetId, hex) {
     const isRgbTarget = targetId.endsWith('-rgb') || targetId === "--sol-c-game-page-background";
 
@@ -524,37 +673,68 @@ function updateColorLogic(targetId, hex) {
     updateColorPreviewOnly(targetId, hex);
 }
 
+
 async function updateThemeMedia() {
-    // Se non c'è un tema attivo, non possiamo fare nulla
     if (!activeTheme) return;
 
     const sfondoImg = document.getElementById('sfondo-utente');
+    const sfondoVid = document.getElementById('sfondo-video');
     const logoImg = document.getElementById('logo');
 
-    // Funzione interna per gestire il caricamento sicuro con anti-cache
-    const loadMedia = async (element, rawPath, fallback) => {
-        if (!element) return;
+    // --- 1. GESTIONE SFONDO (VIDEO O IMMAGINE) ---
+    // Diamo priorità al video, se non c'è cerchiamo l'immagine, se no fallback
+    const assetPath = activeTheme.assets?.video || activeTheme.assets?.image || "";
+    const fallbackSfondo = "MASK:sc_bg_fallback_Serap.jpg";
+    const pathRequest = (assetPath.trim() !== "") ? assetPath : fallbackSfondo;
 
-        // Se il percorso è vuoto o non definito, usa il fallback
-        const pathRequest = (rawPath && rawPath !== "") ? rawPath : fallback;
-        const res = await window.api.checkFileExists(pathRequest);
+    const resSfondo = await window.api.checkFileExists(pathRequest);
 
-        if (res.exists && res.url) {
-            // Aggiungiamo ?t=Timestamp per forzare il refresh se l'immagine ha lo stesso nome
-            const antiCacheUrl = `${res.url.replace(/\\/g, '/')}?t=${new Date().getTime()}`;
-            element.src = antiCacheUrl;
-            element.style.display = "block"; // Assicurati che sia visibile
+    if (resSfondo && resSfondo.exists) {
+        const safeUrlSfondo = `${resSfondo.url.replace(/\\/g, '/')}?t=${new Date().getTime()}`;
+        const isVideo = pathRequest.toLowerCase().match(/\.(mp4|webm|ogv|mov)$/);
+
+        if (isVideo) {
+            if (sfondoImg) {
+                sfondoImg.style.display = "none";
+                sfondoImg.src = "";
+            }
+            if (sfondoVid) {
+                sfondoVid.src = safeUrlSfondo;
+                sfondoVid.style.display = "block";
+                sfondoVid.load();
+                sfondoVid.play().catch(e => console.warn("Autoplay sfondo fallito:", e));
+            }
         } else {
-            console.warn(`File non trovato: ${pathRequest}, uso fallback estremo.`);
-            // Qui potresti mettere un colore solido o un'immagine interna al progetto
+            if (sfondoVid) {
+                sfondoVid.pause();
+                sfondoVid.src = "";
+                sfondoVid.style.display = "none";
+            }
+            if (sfondoImg) {
+                sfondoImg.src = safeUrlSfondo;
+                sfondoImg.style.display = "block";
+            }
         }
-    };
+    }
 
-    // Esegui il caricamento per Sfondo e Logo
-    await loadMedia(sfondoImg, activeTheme.assets?.image, "MASK:sc_bg_fallback_serap.jpg");
-    await loadMedia(logoImg, activeTheme.assets?.logo, "MASK:sc-game-logo-wide.svg");
+    // --- 2. GESTIONE LOGO (SEMPRE IMMAGINE) ---
+    const logoPath = activeTheme.assets?.logo || "";
+    const fallbackLogo = "MASK:sc-game-logo-wide.svg";
+    const logoRequest = (logoPath.trim() !== "") ? logoPath : fallbackLogo;
+
+    const resLogo = await window.api.checkFileExists(logoRequest);
+
+    if (logoImg) {
+        if (resLogo && resLogo.exists) {
+            // Se il logo esiste (sia esso personalizzato o fallback)
+            logoImg.src = `${resLogo.url.replace(/\\/g, '/')}?t=${new Date().getTime()}`;
+            logoImg.style.display = "block";
+        } else {
+            // Se per assurdo nemmeno il fallback esiste, carichiamo la stringa fissa
+            logoImg.src = "assets/mask/sc-game-logo-wide.svg";
+        }
+    }
 }
-
 
 function applyColorToLayer(targetId, hex) {
     const layerId = LAYER_BINDINGS[targetId];
@@ -579,8 +759,6 @@ function applyColorToLayer(targetId, hex) {
         el.src = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
     }
 }
-
-
 
 function hexToRgb(hex) {
     const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
@@ -659,7 +837,7 @@ function getFileName(path) {
     return cleanPath.split(/[\\/]/).pop();
 }
 
-function setupEventListeners() {
+function setupEventListenersold() {
 
     const closeProgressBtn = document.getElementById('close-progress-btn');
     if (closeProgressBtn) {
@@ -915,24 +1093,7 @@ function setupEventListeners() {
     }
 
 
-    // Cerca il punto dove hai messo la logica degli altri bottoni settings e aggiungi:
-    const wipeBtn = document.getElementById('wipe-data-btn');
-    if (wipeBtn) {
-        wipeBtn.addEventListener('click', async () => {
-            // Chiedi conferma all'utente prima di procedere
-            const confirmed = confirm("Sei sicuro di voler eliminare tutti i dati? Questa azione è irreversibile.");
-            
-            if (confirmed) {
-                const success = await window.api.resetAppData();
-                if (success) {
-                    alert("Dati resettati con successo. L'applicazione verrà riavviata.");
-                    window.location.reload(); // Ricarica per tornare al setup
-                } else {
-                    alert("Si è verificato un errore durante il reset.");
-                }
-            }
-        });
-    }
+    
 
 
 
@@ -965,36 +1126,369 @@ function setupEventListeners() {
         centralLogo.onclick = openGithub;
     }
 
+
+    // Tasto ANNULLA
+    const cancelDeleteBtn = document.getElementById('cancel-delete-btn');
+    if (cancelDeleteBtn) {
+        cancelDeleteBtn.addEventListener('click', () => {
+            const modal = document.getElementById('delete-modal');
+            if (modal) modal.classList.add('hidden');
+            indexToDelete = null;
+        });
+    }
+
+    // Tasto CONFERMA ELIMINAZIONE
+    const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
+    if (confirmDeleteBtn) {
+        confirmDeleteBtn.addEventListener('click', async () => {
+            if (indexToDelete !== null) {
+                const themeToDelete = themes[indexToDelete];
+
+                // Se il tema eliminato è quello attivo, torniamo alla landing
+                if (activeTheme && activeTheme.name === themeToDelete.name) {
+                    showView('landing-view');
+                    activeTheme = null;
+                }
+
+                // Rimuoviamo il tema dall'array
+                themes.splice(indexToDelete, 1);
+                
+                try {
+                    // Salviamo le modifiche tramite API
+                    await window.api.saveThemes(themes);
+                    // Ricarichiamo la lista nella UI
+                    await loadThemes();
+                    
+                    showToast(translations.toast_theme_deleted || "Tema eliminato con successo", "info");
+                } catch (err) {
+                    console.error("Errore durante l'eliminazione:", err);
+                    showToast("Errore durante l'eliminazione", "error");
+                }
+
+                // Chiudi modale e resetta l'indice
+                const modal = document.getElementById('delete-modal');
+                if (modal) modal.classList.add('hidden');
+                indexToDelete = null;
+            }
+        });
+    }
+
+}
+
+function setupEventListeners() {
+
+    const closeProgressBtn = document.getElementById('close-progress-btn');
+    if (closeProgressBtn) {
+        closeProgressBtn.onclick = () => {
+            document.getElementById('progress-overlay').classList.add('hidden');
+        };
+    }
+
+    // Bottone Nuovo Tema
+    const newThemeBtn = document.getElementById('new-theme-btn');
+    if (newThemeBtn) {
+        newThemeBtn.onclick = () => {
+            const modal = document.getElementById('name-modal');
+            const nameInput = document.getElementById('modal-name-input');
+            const modalSubmitBtn = document.getElementById('modal-submit-btn');
+
+            if (modal && nameInput) {
+                nameInput.value = "";
+                nameInput.style.border = "";      
+                nameInput.style.borderColor = ""; 
+                nameInput.style.boxShadow = ""; 
+                
+                if (modalSubmitBtn) {
+                    modalSubmitBtn.disabled = false;
+                    modalSubmitBtn.style.opacity = "1";
+                }
+
+                modal.classList.remove('hidden');
+                nameInput.focus();
+            }
+        };
+    }
+
+    // Gestione chiusura modale nome
+    const cancelNameBtn = document.getElementById('modal-cancel-btn');
+    if (cancelNameBtn) {
+        cancelNameBtn.onclick = () => {
+            document.getElementById('name-modal').classList.add('hidden');
+        };
+    }
+
+    // Conferma creazione Tema
+    const modalSubmitBtn = document.getElementById('modal-submit-btn');
+    if (modalSubmitBtn) {
+        modalSubmitBtn.onclick = async () => {
+            const nameInput = document.getElementById('modal-name-input');
+            const name = nameInput.value.trim();
+            
+            if (!name) {
+                nameInput.style.border = "1px solid red";
+                return;
+            }
+
+            const isDuplicate = themes.some(t => t.name.toLowerCase() === name.toLowerCase());
+            
+            if (isDuplicate) {
+                let msg = translations.toast_duplicate || `Il nome "${name}" è già in uso!`;
+                msg = msg.replace('{{name}}', name);
+                showToast(msg, 'error');
+                nameInput.style.border = "1px solid #ff4444";
+                nameInput.focus();
+                return;
+            }
+
+            let defaultColors = {};
+            try {
+                const targetConfig = await window.api.getTargets();
+                if (targetConfig && targetConfig.replacements) {
+                    targetConfig.replacements.forEach(r => {
+                        defaultColors[r.id] = r.old_color;
+                    });
+                } else {
+                    throw new Error("TargetConfig non valido");
+                }
+            } catch (error) {
+                COLOR_MAP.forEach(item => {
+                    defaultColors[item.id] = item.original;
+                });
+            }
+
+            activeTheme = { 
+                name: name, 
+                colors: defaultColors, 
+                assets: { video: null, audio: null, image: null } 
+            };
+
+            themes.push(activeTheme);
+            await window.api.saveThemes(themes);
+            nameInput.style.border = ""; 
+            await loadThemes();
+            document.getElementById('name-modal').classList.add('hidden');
+            showView('editor-view');
+            
+            const list = document.getElementById('theme-list');
+            list.scrollTop = list.scrollHeight;
+        };
+    }
+
+    // --- GESTIONE WIPE DATA (RESET TOTALE) ---
+    const wipeBtn = document.getElementById('wipe-data-btn');
+    const confirmWipeModal = document.getElementById('confirm-wipe-modal');
+    const cancelWipe = document.getElementById('cancel-wipe');
+    const confirmWipeFinal = document.getElementById('confirm-wipe-final');
+    const settingsModal = document.getElementById('settings-modal');
+
+    if (wipeBtn) {
+        wipeBtn.onclick = () => {
+            console.log("Apertura modale Wipe..."); // Debug per vedere se clicca
+            
+            // 1. Chiudi i settings
+            if (settingsModal) {
+                settingsModal.classList.add('hidden');
+            }
+            
+            // 2. Apri il modale di conferma wipe
+            if (confirmWipeModal) {
+                confirmWipeModal.classList.remove('hidden');
+                console.warn("Modale Wipe aperto:", confirmWipeModal); // Debug per verificare che il modale venga trovato
+            } else {
+                console.error("Errore: Il modale 'confirm-wipe-modal' non è stato trovato nell'HTML!");
+            }
+        };
+    }
+
+    if (cancelWipe) {
+        cancelWipe.onclick = () => {
+            if (confirmWipeModal) confirmWipeModal.classList.add('hidden');
+        };
+    }
+
+    if (confirmWipeFinal) {
+        confirmWipeFinal.onclick = async () => {
+            try {
+                const success = await window.api.resetAppData();
+                if (success) {
+                    if (confirmWipeModal) confirmWipeModal.classList.add('hidden');
+                    showToast(translations.toast_wipe_success || "Dati resettati. Riavvio...", "info");
+                    
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1200);
+                } else {
+                    showToast("Errore durante il reset", "error");
+                }
+            } catch (err) {
+                console.error("Wipe error:", err);
+            }
+        };
+    }
+
+    // Bottone Applica
+    const applyBtn = document.getElementById('apply-btn');
+    if (applyBtn) {
+        applyBtn.onclick = async () => {
+            const config = await window.api.getConfig();
+            if (!config || !config.asarPath) {
+                return alert("Configura il percorso nelle impostazioni."); 
+            }
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        };
+    }
+
+    // Conferma Applica
+    const confirmApplyBtn = document.getElementById('confirm-apply-btn');
+    if (confirmApplyBtn) {
+        confirmApplyBtn.onclick = async () => {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            const progressOverlay = document.getElementById('progress-overlay');
+            progressOverlay.classList.remove('hidden');
+            document.getElementById('progress-status').innerText = translations.progress_working || "Lavorazione...";
+            document.getElementById('progress-fill').style.width = "0%";
+
+            const config = await window.api.getConfig();
+            const result = await window.api.applyTheme({ 
+                theme: activeTheme, 
+                asarPath: config.asarPath 
+            });
+
+            if (!result.success) {
+                document.getElementById('progress-status').innerText = "Errore: " + result.error;
+                document.getElementById('progress-status').style.color = "#ff4444";
+                document.getElementById('close-progress-btn').classList.remove('hidden');
+            }
+        };
+    }
+
+    // Bottone Salvataggio
+    const saveBtn = document.getElementById('save-btn');
+    if (saveBtn) {
+        saveBtn.onclick = async () => {
+            try {
+                const index = themes.findIndex(t => t.name === activeTheme.name);
+                if (index !== -1) {
+                    themes[index] = activeTheme;
+                    const success = await window.api.saveThemes(themes);
+                    if (success) {
+                        showToast(translations.toast_save_success || "Progetto salvato!", "success");
+                    } else {
+                        showToast(translations.toast_save_error || "Errore salvataggio!", "error");
+                    }
+                }
+            } catch (err) {
+                console.error("Errore salvataggio:", err);
+            }
+        };
+    }
+
+    // Bottone Setup iniziale
+    const selectBtn = document.getElementById('select-btn');
+    if (selectBtn) {
+        selectBtn.onclick = async () => {
+            const config = await window.api.selectAsar();
+            if (config) { init(); }
+        };
+    }
+
+    const finalBtn = document.getElementById('close-progress-final-btn');
+    if (finalBtn) {
+        finalBtn.onclick = () => {
+            document.getElementById('progress-overlay').classList.add('hidden');
+        };
+    }
+
+    // --- GESTIONE CAMBIO LINGUA ---
+    const langSwitch = document.getElementById('lang-switch');
+    if (langSwitch) {
+        langSwitch.onchange = (e) => {
+            setLanguage(e.target.value);
+        };
+    }
+
+    const settingsBtn = document.getElementById('settings-btn');
+    const currentPathDisplay = document.getElementById('current-path-display');
+    const changePathBtn = document.getElementById('change-path-btn');
+
+    if (settingsBtn) {
+        settingsBtn.onclick = async () => {
+            const config = await window.api.getConfig();
+            if (config && config.asarPath) {
+                currentPathDisplay.innerText = config.asarPath;
+                currentPathDisplay.title = config.asarPath;
+            }
+            settingsModal.classList.remove('hidden');
+        };
+    }
+
+    if (changePathBtn) {
+        changePathBtn.onclick = async () => {
+            const config = await window.api.selectAsar();
+            if (config && config.asarPath) {
+                currentPathDisplay.innerText = config.asarPath;
+                showToast(translations.toast_path_updated || "Percorso aggiornato!", "success");
+            }
+        };
+    }
+
+    // Github Links
+    const sidebarLogo = document.querySelector('.logo-container img');
+    const centralLogo = document.querySelector('.community-logo');
+
+    const openGithub = () => {
+        const electronApi = window.api;
+        if (electronApi && electronApi.openExternal) {
+            electronApi.openExternal("https://github.com/Passluk00/StarModLauncher-App");
+        } else {
+            window.open("https://github.com/Passluk00/StarModLauncher-App", "_blank");
+        }
+    };
+
+    if (sidebarLogo) {
+        sidebarLogo.style.cursor = "pointer";
+        sidebarLogo.onclick = openGithub;
+    }
+    if (centralLogo) {
+        centralLogo.style.cursor = "pointer";
+        centralLogo.onclick = openGithub;
+    }
+
+    // Eliminazione Tema
+    const cancelDeleteBtn = document.getElementById('cancel-delete-btn');
+    if (cancelDeleteBtn) {
+        cancelDeleteBtn.addEventListener('click', () => {
+            document.getElementById('delete-modal').classList.add('hidden');
+            indexToDelete = null;
+        });
+    }
+
+    const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
+    if (confirmDeleteBtn) {
+        confirmDeleteBtn.addEventListener('click', async () => {
+            if (indexToDelete !== null) {
+                const themeToDelete = themes[indexToDelete];
+                if (activeTheme && activeTheme.name === themeToDelete.name) {
+                    showView('landing-view');
+                    activeTheme = null;
+                }
+                themes.splice(indexToDelete, 1);
+                try {
+                    await window.api.saveThemes(themes);
+                    await loadThemes();
+                    showToast(translations.toast_theme_deleted || "Tema eliminato", "info");
+                } catch (err) {
+                    console.error(err);
+                }
+                document.getElementById('delete-modal').classList.add('hidden');
+                indexToDelete = null;
+            }
+        });
+    }
+
+
 }
 
 
-
-// Gestione dei tasti dentro il modale (da mettere in setupEventListeners)
-document.getElementById('cancel-delete-btn').onclick = () => {
-    document.getElementById('delete-modal').classList.add('hidden');
-    indexToDelete = null;
-};
-
-document.getElementById('confirm-delete-btn').onclick = async () => {
-    if (indexToDelete !== null) {
-        const themeToDelete = themes[indexToDelete];
-        
-        // Se il tema eliminato è quello attivo, torniamo alla landing
-        if (activeTheme && activeTheme.name === themeToDelete.name) {
-            showView('landing-view');
-            activeTheme = null;
-        }
-
-        themes.splice(indexToDelete, 1);
-        await window.api.saveThemes(themes);
-        await loadThemes();
-        
-        // Chiudi e reset
-        document.getElementById('delete-modal').classList.add('hidden');
-        indexToDelete = null;
-        
-        showToast("Tema eliminato con successo", "info");
-    }
-};
 
 window.onload = init;

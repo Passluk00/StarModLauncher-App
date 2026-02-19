@@ -75,5 +75,15 @@
   "--sol-color-accent-1": "Liens et Interface",
   "--sol-color-accent-2": "Logo et Contours",
   "--sol-color-accent-3": "Bouton Lancer (Survol)",
-  "--sol-c-game-page-background": "Flou"
+  "--sol-c-game-page-background": "Flou",
+  "about_license": "Licence :",
+  "shout-out": "Un grand merci à",
+  "shout-out-suffix": "pour les Thèmes.",
+  "settings_danger_title": "Zone de Danger",
+  "modal_wipe_desc": "Réinitialiser toutes les données de l'application.",
+  "btn_wipe": "Tout effacer",
+  "modal_wipe_confirm_title": "⚠️ ATTENTION",
+  "modal_wipe_warning_text": "Cette action supprimera tous ious les thèmes et configurations. Cette opération est irréversible.",
+  "btn_wipe_cancel": "ANNULER",
+  "btn_confirm_wipe": "OUI, TOUT EFFACER"
 }

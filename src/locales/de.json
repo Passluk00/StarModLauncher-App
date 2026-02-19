@@ -75,5 +75,15 @@
   "--sol-color-accent-1": "Links & Interface",
   "--sol-color-accent-2": "Logo & Umrisse",
   "--sol-color-accent-3": "Startbutton (Hover)",
-  "--sol-c-game-page-background": "Unschärfe"
+  "--sol-c-game-page-background": "Unschärfe",
+  "about_license": "Lizenz:",
+  "shout-out": "Ein besonderer Dank geht an",
+  "shout-out-suffix": "für die Themes.",
+  "settings_danger_title": "Gefahrenzone",
+  "modal_wipe_desc": "Alle Anwendungsdaten zurücksetzen.",
+  "btn_wipe": "Alles löschen",
+  "modal_wipe_confirm_title": "⚠️ WARNUNG",
+  "modal_wipe_warning_text": "Diese Aktion löscht alle Themes und Konfigurationen. Dies kann nicht rückgängig gemacht werden.",
+  "btn_wipe_cancel": "ABBRECHEN",
+  "btn_confirm_wipe": "JA, ALLES LÖSCHEN"
 }
