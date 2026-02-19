@@ -75,5 +75,15 @@
   "--sol-color-accent-1": "Link e Interfaccia",
   "--sol-color-accent-2": "Logo e Contorni",
   "--sol-color-accent-3": "Bottone avvio (Hover)",
-  "--sol-c-game-page-background": "Sfocatura"
+  "--sol-c-game-page-background": "Sfocatura",
+  "about_license": "Licenza:",
+  "shout-out": "Un ringraziamento speciale a",
+  "shout-out-suffix": "per i Temi.",
+  "settings_danger_title": "Zona Pericolosa",
+  "modal_wipe_desc":"Resetta tutti i dati dell'applicazione.",
+  "btn_wipe":"Cancella Tutto",
+  "modal_wipe_confirm_title":"⚠️ ATTENZIONE",
+  "modal_wipe_warning_text":"Questa azione cancellerà tutti i temi e le configurazioni. Non potrai tornare indietro.",
+  "btn_wipe_cancel":"ANNULLA",
+  "btn_confirm_wipe":"SÌ, CANCELLA TUTTO"
 }
