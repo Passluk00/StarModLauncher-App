@@ -2,7 +2,7 @@
 
 
 <p align="center">
-  <img src="docs/invictus.png" alt="Editor Preview" width="600">
+  <img src="docs/Space_Exploration.png" alt="Editor Preview" width="600">
 </p>
 
 <p align="center">
