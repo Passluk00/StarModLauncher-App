@@ -242,5 +242,41 @@
       "image": "PREFAB:cascom.webp",
       "logo": null
     }
+  },
+  {
+    "name": "Planetary Exploration",
+    "colors": {
+      "--sol-color-primary-1": "#070B0C",
+      "--sol-color-primary-2": "#070B0C",
+      "--sol-color-primary-3": "#162A2D",
+      "--sol-color-primary-4": "#2D4F54",
+      "--sol-color-primary-5": "#4A7C82",
+      "--sol-color-primary-6": "#76b3bb",
+      "--sol-color-primary-7": "#B0D2D7",
+      "--sol-color-primary-8": "#E0EDEF",
+      "--sol-color-neutral-1": "#000000",
+      "--sol-color-accent-1": "#76B3BB",
+      "--sol-color-accent-2": "#76B3BB",
+      "--sol-color-accent-3": "#D98D75",
+      "--sol-c-game-page-background": "7 11 12",
+      "--sol-color-primary-1-rgb": "7 11 12",
+      "--sol-color-primary-2-rgb": "7 11 12",
+      "--sol-color-primary-3-rgb": "22 42 45",
+      "--sol-color-primary-4-rgb": "45 79 84",
+      "--sol-color-primary-5-rgb": "74 124 130",
+      "--sol-color-primary-6-rgb": "118 179 187",
+      "--sol-color-primary-7-rgb": "176 210 215",
+      "--sol-color-primary-8-rgb": "224 237 239",
+      "--sol-color-neutral-1-rgb": "0 0 0",
+      "--sol-color-accent-1-rgb": "118 179 187",
+      "--sol-color-accent-2-rgb": "166 97 74",
+      "--sol-color-accent-3-rgb": "217 141 117",
+      "--sol-color-neutral-4": "#FFF"
+    },
+    "assets": {
+      "video": null,
+      "audio": null,
+      "image": "PREFAB:Space_Exploration.png"
+    }
   }
 ]
