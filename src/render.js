@@ -23,9 +23,9 @@ const COLOR_MAP = [
     { id: "--sol-color-neutral-1", original: "#000000", label: "Neutral 1", preview: "neutral1.png" },
     { id: "--sol-color-neutral-1-rgb", original: "0 0 0", label: "Neutrale 1 (RGB)", preview: "neutral1rgb.png" },
     { id: "--sol-color-neutral-4", original: "#fff", label: "Neutral 4", preview: "neutral4.png" },
-    { id: "--sol-color-accent-1",  original: "#54adf7", label: "Accent 1", preview: "accent1.png" },
-    { id: "--sol-color-accent-2",  original: "#6db9f8", label: "Accent 2", preview: "accent2.png" },
-    { id: "--sol-color-accent-3",  original: "#9ed0fa", label: "Accent 3", preview: "accent3.png" },
+    { id: "--sol-color-accent-1", original: "#54adf7", label: "Accent 1", preview: "accent1.png" },
+    { id: "--sol-color-accent-2", original: "#6db9f8", label: "Accent 2", preview: "accent2.png" },
+    { id: "--sol-color-accent-3", original: "#9ed0fa", label: "Accent 3", preview: "accent3.png" },
     { id: "--sol-c-game-page-background", original: "6 17 25", label: "Background", preview: "bg.png" }
 ];
 
@@ -35,6 +35,11 @@ let activeTheme = null;
 let indexToDelete = null;
 let originalImageData = null;
 let translations = {};
+
+// Stato modale ritaglio
+let cropperInstance = null;
+let cropMediaId = null;      // 'image' | 'logo'
+let cropLocalFileName = null; // nome file in user_assets
 
 
 window.api.onProgress((data) => {
@@ -61,7 +66,7 @@ window.api.onProgress((data) => {
         if (modalTitle) {
             modalTitle.innerText = translations.progress_completed || "Installazione completata!";
         }
-        
+
         if (footer) {
             footer.classList.remove('hidden');
         }
@@ -116,15 +121,15 @@ async function setLanguage(lang) {
 
 async function verifyThemeFiles(theme) {
     if (!theme.assets) return true;
-    
+
     let missingFiles = [];
     for (const [key, filePath] of Object.entries(theme.assets)) {
-        if (!filePath) continue; 
+        if (!filePath) continue;
 
-        const exists = await window.api.checkFileExists(filePath);
-        
-        if (!exists) {
-            const displayName = filePath.replace(/^PREFAB:/i, '');
+        const result = await window.api.checkFileExists(filePath);
+
+        if (!result || !result.exists) {
+            const displayName = filePath.replace(/^PREFAB:/i, '').replace(/^LOCAL_ASSET:/i, '[Local] ');
             missingFiles.push(`${key}: ${displayName}`);
         }
     }
@@ -163,7 +168,7 @@ async function initPickerOld() {
         const safeId = target.id.replace(/-/g, '_');
         const card = document.createElement('div');
         card.className = 'picker-card';
-        
+
         let rawColor = activeTheme.colors[target.id] || target.original;
         const currentColor = rgbStringToHex(rawColor);
         const translatedLabel = translations[target.id] || target.label;
@@ -212,7 +217,7 @@ async function initPickerOld() {
             const upHex = hex.toUpperCase();
             inputField.value = upHex.replace('#', '');
             document.documentElement.style.setProperty(target.id, upHex);
-            
+
             if (LAYER_BINDINGS[target.id]) {
                 const layerElement = document.querySelector(`.${LAYER_BINDINGS[target.id]}`);
                 if (layerElement) layerElement.style.backgroundColor = upHex;
@@ -248,7 +253,7 @@ async function initPickerOld() {
     mediaConfigs.forEach(media => {
         const card = document.createElement('div');
         card.className = 'file-card-modern';
-        
+
         const translatedMediaLabel = translations[media.labelKey] || media.id;
         const currentPath = activeTheme.assets?.[media.id] || translations.no_file_selected;
         const displayFileName = currentPath.split(/[\\/]/).pop();
@@ -268,7 +273,7 @@ async function initPickerOld() {
                 </button>
             </div>
         `;
-        
+
         mediaContent.appendChild(card);
 
         document.getElementById(`btn-${media.id}`).onclick = async () => {
@@ -280,7 +285,7 @@ async function initPickerOld() {
             if (path) {
                 if (!activeTheme.assets) activeTheme.assets = {};
                 activeTheme.assets[media.id] = path;
-                
+
                 // 1. Ottieni l'URL sicuro e gestisci l'anti-cache
                 const check = await window.api.checkFileExists(path);
                 // Aggiungiamo il timestamp per forzare il refresh immediato della preview
@@ -289,7 +294,7 @@ async function initPickerOld() {
                 const fileName = path.split(/[\\/]/).pop();
                 const displayEl = document.querySelector(`#path-${media.id} .file-name`);
                 if (displayEl) displayEl.innerText = fileName;
-                
+
                 // 2. Anteprime immediate intelligenti
                 if (media.id === 'logo') {
                     const el = document.getElementById('logo');
@@ -299,7 +304,7 @@ async function initPickerOld() {
                 if (media.id === 'image') {
                     const imgEl = document.getElementById('sfondo-utente');
                     const vidEl = document.getElementById('sfondo-video');
-                    
+
                     // Controlliamo se il file selezionato è un video
                     const isVideo = path.toLowerCase().match(/\.(mp4|webm|ogv|mov)/);
 
@@ -354,7 +359,7 @@ async function initPicker() {
         const safeId = target.id.replace(/-/g, '_');
         const card = document.createElement('div');
         card.className = 'picker-card';
-        
+
         let rawColor = activeTheme.colors[target.id] || target.original;
         const currentColor = rgbStringToHex(rawColor);
         const translatedLabel = translations[target.id] || target.label;
@@ -402,7 +407,7 @@ async function initPicker() {
             const upHex = hex.toUpperCase();
             inputField.value = upHex.replace('#', '');
             document.documentElement.style.setProperty(target.id, upHex);
-            
+
             if (LAYER_BINDINGS[target.id]) {
                 const layerElement = document.querySelector(`.${LAYER_BINDINGS[target.id]}`);
                 if (layerElement) layerElement.style.backgroundColor = upHex;
@@ -422,7 +427,7 @@ async function initPicker() {
             }
         });
 
-        applyUpdate(currentColor); 
+        applyUpdate(currentColor);
     });
 
     // 3. SEZIONE MEDIA - LOGICA VIDEO IMPLEMENTATA
@@ -442,10 +447,10 @@ async function initPicker() {
     mediaConfigs.forEach(media => {
         const card = document.createElement('div');
         card.className = 'file-card-modern';
-        
+
         const translatedMediaLabel = translations[media.labelKey] || media.id;
         const currentPath = activeTheme.assets?.[media.id] || translations.no_file_selected;
-        const displayFileName = currentPath.split(/[\\/]/).pop();
+        const displayFileName = getDisplayName(currentPath);
 
         card.innerHTML = `
             <div class="file-card-header">
@@ -462,32 +467,216 @@ async function initPicker() {
                 </button>
             </div>
         `;
-        
+
         mediaContent.appendChild(card);
 
         document.getElementById(`btn-${media.id}`).onclick = async () => {
-            const path = await window.api.selectFile({
+            const selectedPath = await window.api.selectFile({
                 type: media.ext,
                 extensions: media.accept
             });
 
-            if (path) {
+            if (!selectedPath) return;
+
+            // Per immagini e loghi → apri il crop modal
+            // Per video → apri il modale di anteprima
+            if (media.id === 'image' || media.id === 'logo' || media.id === 'video') {
+                // Prima copia il file localmente
+                const copyResult = await window.api.copyAssetToLocal(selectedPath, media.id);
+                if (!copyResult.success) {
+                    showToast('Errore nella copia del file', 'error');
+                    return;
+                }
+                // Apri il modale (crop per immagini, anteprima per video)
+                await openCropModal(copyResult.localPath, media.id, copyResult.fileName);
+            } else {
+                // Per video e audio: copia localmente e salva direttamente
+                const copyResult = await window.api.copyAssetToLocal(selectedPath, media.id);
+                if (!copyResult.success) {
+                    showToast('Errore nella copia del file', 'error');
+                    return;
+                }
+
                 if (!activeTheme.assets) activeTheme.assets = {};
-                activeTheme.assets[media.id] = path;
-                
-                // Aggiorna visivamente il nome del file nella card
-                const fileName = path.split(/[\\/]/).pop();
+                activeTheme.assets[media.id] = copyResult.localPath;
+
                 const displayEl = document.querySelector(`#path-${media.id} .file-name`);
-                if (displayEl) displayEl.innerText = fileName;
-                
-                // SALVA E AGGIORNA TUTTA LA PREVIEW (Chiamata alla funzione sopra)
+                if (displayEl) displayEl.innerText = copyResult.fileName;
+
                 await window.api.saveThemes(themes);
-                await updateThemeMedia(); 
-                
-                showToast("Media aggiornato", "success");
+                await updateThemeMedia();
+                showToast(translations.toast_file_updated || 'Media aggiornato', 'success');
             }
         };
     });
+}
+
+
+// ==========================================
+// MODALE RITAGLIO IMMAGINE
+// ==========================================
+
+async function openCropModal(localPath, mediaId, fileName) {
+    cropMediaId = mediaId;
+    cropLocalFileName = fileName;
+
+    const cropModal = document.getElementById('crop-modal');
+    const imageArea = document.getElementById('crop-image-area');
+    const videoArea = document.getElementById('crop-video-area');
+    const controlsArea = document.getElementById('crop-controls-area');
+    const confirmBtn = document.getElementById('crop-confirm-btn');
+    const modalTitle = document.getElementById('crop-modal-title');
+
+    if (mediaId === 'video') {
+        // --- MODALITÀ ANTEPRIMA VIDEO ---
+        // Ottieni l'URL dal file locale via check-file-exists
+        const check = await window.api.checkFileExists(localPath);
+        if (!check || !check.exists) {
+            showToast('Impossibile caricare il video', 'error');
+            return;
+        }
+
+        const videoEl = document.getElementById('crop-video-preview');
+        videoEl.src = `${check.url.replace(/\\/g, '/')}?t=${Date.now()}`;
+        videoEl.load();
+        videoEl.play().catch(() => { });
+
+        // Mostra solo l'area video, nascondi immagine e controlli
+        imageArea.classList.add('hidden');
+        videoArea.classList.remove('hidden');
+        controlsArea.classList.add('hidden');
+
+        if (modalTitle) modalTitle.innerText = translations.modal_video_preview || 'Anteprima Video';
+        if (confirmBtn) confirmBtn.innerText = translations.btn_video_confirm || '✔ USA QUESTO VIDEO';
+
+    } else {
+        // --- MODALITÀ CROP IMMAGINE ---
+        // Mostra area immagine e controlli, nascondi video
+        imageArea.classList.remove('hidden');
+        videoArea.classList.add('hidden');
+        controlsArea.classList.remove('hidden');
+
+        if (modalTitle) modalTitle.innerText = translations.modal_crop_title || 'Ritaglia e Ridimensiona';
+        if (confirmBtn) confirmBtn.innerText = translations.btn_crop_confirm || '✂ CONFERMA RITAGLIO';
+
+        // Ottieni data URL per Cropper.js
+        const dataUrl = await window.api.getAssetAsDataUrl(localPath);
+        if (!dataUrl) {
+            showToast('Impossibile caricare l\'immagine per il ritaglio', 'error');
+            return;
+        }
+
+        const cropSource = document.getElementById('crop-source');
+        cropSource.src = dataUrl;
+
+        // Distruggi istanza precedente se esiste
+        if (cropperInstance) {
+            cropperInstance.destroy();
+            cropperInstance = null;
+        }
+
+        // Default: rapporto libero per logo, 16:9 per immagini sfondo
+        const defaultRatio = mediaId === 'image' ? 16 / 9 : NaN;
+
+        // Resetta i tasti rapporto
+        document.querySelectorAll('.crop-ratio-btn').forEach(btn => btn.classList.remove('active'));
+        if (mediaId === 'image') {
+            document.getElementById('ratio-169').classList.add('active');
+        } else {
+            document.getElementById('ratio-free').classList.add('active');
+        }
+
+        // Aspetta che l'immagine sia caricata prima di initializzare Cropper
+        cropSource.onload = () => {
+            cropperInstance = new Cropper(cropSource, {
+                aspectRatio: defaultRatio,
+                viewMode: 2,
+                dragMode: 'move',
+                autoCropArea: 0.85,
+                restore: false,
+                guides: true,
+                center: true,
+                highlight: true,
+                cropBoxMovable: true,
+                cropBoxResizable: true,
+                toggleDragModeOnDblclick: false,
+            });
+        };
+    }
+
+    // Mostra il modale
+    cropModal.classList.remove('hidden');
+}
+
+async function confirmCrop() {
+    if (cropMediaId === 'video') {
+        // --- CONFERMA VIDEO: salva come LOCAL_ASSET direttamente ---
+        // Il file è già stato copiato, aggiorniamo solo il tema
+        const stopVideo = document.getElementById('crop-video-preview');
+        if (stopVideo) { stopVideo.pause(); stopVideo.src = ''; }
+
+        if (!activeTheme.assets) activeTheme.assets = {};
+        activeTheme.assets['video'] = `LOCAL_ASSET:${cropLocalFileName}`;
+
+        const displayEl = document.querySelector('#path-video .file-name');
+        if (displayEl) displayEl.innerText = cropLocalFileName;
+
+        document.getElementById('crop-modal').classList.add('hidden');
+
+        await updateThemeMedia();
+        await window.api.saveThemes(themes);
+        showToast(translations.toast_file_updated || 'Video aggiornato', 'success');
+        return;
+    }
+
+    // --- CONFERMA IMMAGINE: usa Cropper.js ---
+    if (!cropperInstance) return;
+
+    const canvas = cropperInstance.getCroppedCanvas({
+        maxWidth: 3840,
+        maxHeight: 2160,
+        imageSmoothingEnabled: true,
+        imageSmoothingQuality: 'high',
+    });
+
+    if (!canvas) {
+        showToast('Errore nella generazione del ritaglio', 'error');
+        return;
+    }
+
+    const base64data = canvas.toDataURL('image/png');
+
+    // Salva il crop sovrascrivendo il file locale (stesso nome)
+    const saveResult = await window.api.saveCroppedImage(base64data, cropLocalFileName);
+    if (!saveResult.success) {
+        showToast('Errore nel salvataggio del ritaglio', 'error');
+        return;
+    }
+
+    // Aggiorna il tema
+    if (!activeTheme.assets) activeTheme.assets = {};
+    activeTheme.assets[cropMediaId] = saveResult.localPath;
+
+    // Aggiorna display nome file
+    const displayEl = document.querySelector(`#path-${cropMediaId} .file-name`);
+    if (displayEl) displayEl.innerText = cropLocalFileName;
+
+    // Chiudi modale e pulisci
+    document.getElementById('crop-modal').classList.add('hidden');
+    cropperInstance.destroy();
+    cropperInstance = null;
+
+    // Aggiorna preview e salva
+    await updateThemeMedia();
+    await window.api.saveThemes(themes);
+    showToast(translations.toast_file_updated || 'Immagine aggiornata', 'success');
+}
+
+function getDisplayName(filePath) {
+    if (!filePath || filePath === 'Nessun file selezionato') return filePath;
+    if (filePath.startsWith('LOCAL_ASSET:')) return filePath.replace('LOCAL_ASSET:', '');
+    if (filePath.startsWith('PREFAB:')) return filePath.replace('PREFAB:', '');
+    return filePath.split(/[\\/]/).pop();
 }
 
 
@@ -511,7 +700,7 @@ async function showView(id) {
         landing.style.display = 'none';
         editor.classList.remove('hidden');
         editor.style.display = 'flex';
-        
+
         document.getElementById('theme-title-display').innerText = activeTheme.name;
 
         // 1. Carica prima i file (Sfondo e Logo)
@@ -526,10 +715,10 @@ async function showView(id) {
             COLOR_MAP.forEach(target => { // <-- Controlla che 'target' sia scritto qui
                 // Recupera il colore dal tema o usa quello originale di Star Citizen
                 const savedValue = activeTheme.colors[target.id] || target.original;
-                
+
                 // Converte in Hex per la preview CSS
-                const hexColor = anyToHex(savedValue); 
-                
+                const hexColor = anyToHex(savedValue);
+
                 // Applica il colore ai layer senza sovrascrivere il JSON
                 updateColorPreviewOnly(target.id, hexColor);
             });
@@ -547,26 +736,26 @@ async function loadThemes() {
     themes = await window.api.getThemes();
     const list = document.getElementById('theme-list');
     list.innerHTML = '';
-    
+
     themes.forEach((t, index) => {
         const div = document.createElement('div');
         div.className = 'theme-item';
-        
+
         // Applica classe attiva se il tema corrisponde
         if (activeTheme && activeTheme.name === t.name) {
             div.classList.add('active');
         }
-        
+
         // --- MODIFICA CHIAVE: Clic su tutta la riga ---
-        div.onclick = () => { 
-            activeTheme = t; 
-            showView('editor-view'); 
+        div.onclick = () => {
+            activeTheme = t;
+            showView('editor-view');
             loadThemes(); // Aggiorna graficamente la sidebar per mostrare il nuovo 'active'
         };
 
         const nameSpan = document.createElement('span');
         nameSpan.innerText = t.name;
-        nameSpan.style.flex = "1"; 
+        nameSpan.style.flex = "1";
         // Nota: non serve più l'onclick qui perché "eredita" quello del padre (div)
         div.appendChild(nameSpan);
 
@@ -577,12 +766,12 @@ async function loadThemes() {
                 <path fill="currentColor" d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
             </svg>
         `;
-        
+
         delBtn.onclick = (e) => {
             e.stopPropagation(); // Impedisce al clic di attivare anche la selezione del tema (div.onclick)
             deleteTheme(index);
         };
-        
+
         div.appendChild(delBtn);
         list.appendChild(div);
     });
@@ -591,7 +780,7 @@ async function loadThemes() {
 async function deleteTheme(index) {
     indexToDelete = index;
     const themeName = themes[index].name;
-    
+
     // Mostriamo il modale e iniettiamo il nome
     const modal = document.getElementById('delete-modal');
     document.getElementById('delete-theme-name').innerText = themeName;
@@ -602,7 +791,7 @@ async function init() {
 
     const systemLang = navigator.language.split('-')[0];
     const savedLang = localStorage.getItem('preferred-lang') || systemLang;
-    
+
     // Supportiamo solo it ed en, altrimenti default en
     const finalLang = ['it', 'en'].includes(savedLang) ? savedLang : 'en';
 
@@ -611,7 +800,7 @@ async function init() {
 
     setupEventListeners();
     const config = await window.api.getConfig();
-    
+
     if (!config) {
         document.getElementById('setup-page').classList.remove('hidden');
         document.getElementById('main-app').classList.add('hidden');
@@ -621,7 +810,7 @@ async function init() {
         await loadThemes();
     }
 
-    
+
 
 }
 
@@ -644,7 +833,7 @@ function updateColorPreviewOnly(targetId, hex) {
                 rgba(${r}, ${g}, ${b}, 0.0) 100%
             )`;
         }
-        
+
         // Se hai ancora il vecchio layer sfondo-utente, aggiorna anche quello come fallback
         const bgLayer = document.getElementById('sfondo-utente');
         if (bgLayer) {
@@ -684,7 +873,7 @@ async function updateThemeMedia() {
     // --- 1. GESTIONE SFONDO (VIDEO O IMMAGINE) ---
     // Diamo priorità al video, se non c'è cerchiamo l'immagine, se no fallback
     const assetPath = activeTheme.assets?.video || activeTheme.assets?.image || "";
-    const fallbackSfondo = "MASK:sc_bg_fallback_Serap.jpg";
+    const fallbackSfondo = "MASK:sc_bg_fallback_serap.jpg";
     const pathRequest = (assetPath.trim() !== "") ? assetPath : fallbackSfondo;
 
     const resSfondo = await window.api.checkFileExists(pathRequest);
@@ -754,7 +943,7 @@ function applyColorToLayer(targetId, hex) {
         // Riapplichiamo il path come maschera
         el.style.webkitMaskImage = `url("${maskPath}")`;
         el.style.maskImage = `url("${maskPath}")`;
-        
+
         // Forza il layer a diventare un contenitore per il colore
         el.src = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
     }
@@ -801,7 +990,7 @@ function hexToLauncherRgb(hex) {
 
 function showToast(message, type = 'info') {
     let container = document.getElementById('toast-container');
-    
+
     // Se per caso il contenitore non esiste, lo creiamo al volo
     if (!container) {
         container = document.createElement('div');
@@ -812,7 +1001,7 @@ function showToast(message, type = 'info') {
 
     const toast = document.createElement('div');
     toast.className = `toast ${type}`;
-    
+
     const icon = type === 'error' ? '⚠️' : (type === 'success' ? '✅' : 'ℹ️');
 
     toast.innerHTML = `
@@ -857,12 +1046,12 @@ function setupEventListenersold() {
             if (modal && nameInput) {
                 // --- RESET TOTALE ---
                 nameInput.value = "";
-                
-                
-                nameInput.style.border = "";      
-                nameInput.style.borderColor = ""; 
-                nameInput.style.boxShadow = ""; 
-                
+
+
+                nameInput.style.border = "";
+                nameInput.style.borderColor = "";
+                nameInput.style.boxShadow = "";
+
                 // Resettiamo anche il pulsante se era stato disabilitato
                 if (modalSubmitBtn) {
                     modalSubmitBtn.disabled = false;
@@ -890,7 +1079,7 @@ function setupEventListenersold() {
         modalSubmitBtn.onclick = async () => {
             const nameInput = document.getElementById('modal-name-input');
             const name = nameInput.value.trim();
-            
+
             // 1. Verifica se il nome è vuoto
             if (!name) {
                 nameInput.style.border = "1px solid red";
@@ -900,14 +1089,14 @@ function setupEventListenersold() {
             // 2. VERIFICA DUPLICATI (Case Insensitive)
             // themes è la tua variabile globale dichiarata in alto
             const isDuplicate = themes.some(t => t.name.toLowerCase() === name.toLowerCase());
-            
+
             if (isDuplicate) {
                 // 1. Prendi la stringa tradotta dal JSON (es: "Il nome \"{{name}}\" è già in uso!")
                 let msg = translations.toast_duplicate || `Il nome "${name}" è già in uso!`;
-                
+
                 // 2. Sostituisci il segnaposto {{name}} con il nome reale
                 msg = msg.replace('{{name}}', name);
-                
+
                 showToast(msg, 'error');
                 nameInput.style.border = "1px solid #ff4444";
                 nameInput.focus();
@@ -916,7 +1105,7 @@ function setupEventListenersold() {
 
             console.log("Creazione nuovo tema unico:", name);
             let defaultColors = {};
-            
+
             try {
                 const targetConfig = await window.api.getTargets();
                 if (targetConfig && targetConfig.replacements) {
@@ -933,32 +1122,32 @@ function setupEventListenersold() {
             }
 
             // Creazione dell'oggetto tema
-            activeTheme = { 
-                name: name, 
-                colors: defaultColors, 
+            activeTheme = {
+                name: name,
+                colors: defaultColors,
                 assets: {
                     video: null,
                     audio: null,
                     image: null
-                } 
+                }
             };
 
-        // Aggiornamento liste e salvataggio
-        themes.push(activeTheme);
-        await window.api.saveThemes(themes);
-        
-        // Reset interfaccia
-        nameInput.style.border = ""; // Rimuove eventuali bordi rossi
-        await loadThemes();
-        
-        // Chiudi modale e vai all'editor
-        document.getElementById('name-modal').classList.add('hidden');
-        showView('editor-view');
-        
-        // --- MIGLIORIA: Scroll automatico verso il nuovo tema ---
-        const list = document.getElementById('theme-list');
-        list.scrollTop = list.scrollHeight;
-    };
+            // Aggiornamento liste e salvataggio
+            themes.push(activeTheme);
+            await window.api.saveThemes(themes);
+
+            // Reset interfaccia
+            nameInput.style.border = ""; // Rimuove eventuali bordi rossi
+            await loadThemes();
+
+            // Chiudi modale e vai all'editor
+            document.getElementById('name-modal').classList.add('hidden');
+            showView('editor-view');
+
+            // --- MIGLIORIA: Scroll automatico verso il nuovo tema ---
+            const list = document.getElementById('theme-list');
+            list.scrollTop = list.scrollHeight;
+        };
     }
 
     // Bottone Applica
@@ -967,7 +1156,7 @@ function setupEventListenersold() {
         applyBtn.onclick = async () => {
             const config = await window.api.getConfig();
             if (!config || !config.asarPath) {
-                return alert("Configura il percorso nelle impostazioni."); 
+                return alert("Configura il percorso nelle impostazioni.");
             }
             // Invece di confirm(), mostriamo il nostro modale HTML
             document.getElementById('confirm-modal').classList.remove('hidden');
@@ -980,7 +1169,7 @@ function setupEventListenersold() {
         confirmApplyBtn.onclick = async () => {
             // Chiudiamo il modale di conferma
             document.getElementById('confirm-modal').classList.add('hidden');
-            
+
             // Mostriamo subito il modale della progress bar
             const progressOverlay = document.getElementById('progress-overlay');
             progressOverlay.classList.remove('hidden');
@@ -989,9 +1178,9 @@ function setupEventListenersold() {
 
             // Chiamiamo il backend
             const config = await window.api.getConfig();
-            const result = await window.api.applyTheme({ 
-                theme: activeTheme, 
-                asarPath: config.asarPath 
+            const result = await window.api.applyTheme({
+                theme: activeTheme,
+                asarPath: config.asarPath
             });
 
             // Se fallisce subito (es. errore asincrono immediato)
@@ -1009,11 +1198,11 @@ function setupEventListenersold() {
         saveBtn.onclick = async () => {
             try {
                 const index = themes.findIndex(t => t.name === activeTheme.name);
-                
+
                 if (index !== -1) {
                     themes[index] = activeTheme;
                     const success = await window.api.saveThemes(themes);
-                    
+
                     if (success) {
                         // Usa la chiave dal JSON, con un fallback in italiano se la traduzione manca
                         const msgSuccess = translations.toast_save_success || "Progetto salvato con successo!";
@@ -1038,7 +1227,7 @@ function setupEventListenersold() {
         selectBtn.onclick = async () => {
             const config = await window.api.selectAsar();
             if (config) {
-                init(); 
+                init();
             }
         };
     }
@@ -1065,7 +1254,7 @@ function setupEventListenersold() {
     }
 
 
-   
+
     const settingsBtn = document.getElementById('settings-btn');
     const settingsModal = document.getElementById('settings-modal');
     const currentPathDisplay = document.getElementById('current-path-display');
@@ -1093,7 +1282,7 @@ function setupEventListenersold() {
     }
 
 
-    
+
 
 
 
@@ -1107,7 +1296,7 @@ function setupEventListenersold() {
         if (electronApi && electronApi.openExternal) {
             console.log("Esecuzione apertura link nel browser di sistema...");
             electronApi.openExternal("https://github.com/Passluk00/StarModLauncher-App");
-            
+
         } else {
             console.error("API non trovata. Il link verrà aperto come fallback.");
             window.open("https://github.com/Passluk00/StarModLauncher-App", "_blank");
@@ -1116,7 +1305,7 @@ function setupEventListenersold() {
 
     if (sidebarLogo) {
 
-        sidebarLogo.onclick= null;
+        sidebarLogo.onclick = null;
         sidebarLogo.style.cursor = "pointer"; // Rende il cursore a manina
         sidebarLogo.onclick = openGithub;
     }
@@ -1152,13 +1341,13 @@ function setupEventListenersold() {
 
                 // Rimuoviamo il tema dall'array
                 themes.splice(indexToDelete, 1);
-                
+
                 try {
                     // Salviamo le modifiche tramite API
                     await window.api.saveThemes(themes);
                     // Ricarichiamo la lista nella UI
                     await loadThemes();
-                    
+
                     showToast(translations.toast_theme_deleted || "Tema eliminato con successo", "info");
                 } catch (err) {
                     console.error("Errore durante l'eliminazione:", err);
@@ -1194,10 +1383,10 @@ function setupEventListeners() {
 
             if (modal && nameInput) {
                 nameInput.value = "";
-                nameInput.style.border = "";      
-                nameInput.style.borderColor = ""; 
-                nameInput.style.boxShadow = ""; 
-                
+                nameInput.style.border = "";
+                nameInput.style.borderColor = "";
+                nameInput.style.boxShadow = "";
+
                 if (modalSubmitBtn) {
                     modalSubmitBtn.disabled = false;
                     modalSubmitBtn.style.opacity = "1";
@@ -1223,14 +1412,14 @@ function setupEventListeners() {
         modalSubmitBtn.onclick = async () => {
             const nameInput = document.getElementById('modal-name-input');
             const name = nameInput.value.trim();
-            
+
             if (!name) {
                 nameInput.style.border = "1px solid red";
                 return;
             }
 
             const isDuplicate = themes.some(t => t.name.toLowerCase() === name.toLowerCase());
-            
+
             if (isDuplicate) {
                 let msg = translations.toast_duplicate || `Il nome "${name}" è già in uso!`;
                 msg = msg.replace('{{name}}', name);
@@ -1256,19 +1445,19 @@ function setupEventListeners() {
                 });
             }
 
-            activeTheme = { 
-                name: name, 
-                colors: defaultColors, 
-                assets: { video: null, audio: null, image: null } 
+            activeTheme = {
+                name: name,
+                colors: defaultColors,
+                assets: { video: null, audio: null, image: null }
             };
 
             themes.push(activeTheme);
             await window.api.saveThemes(themes);
-            nameInput.style.border = ""; 
+            nameInput.style.border = "";
             await loadThemes();
             document.getElementById('name-modal').classList.add('hidden');
             showView('editor-view');
-            
+
             const list = document.getElementById('theme-list');
             list.scrollTop = list.scrollHeight;
         };
@@ -1284,12 +1473,12 @@ function setupEventListeners() {
     if (wipeBtn) {
         wipeBtn.onclick = () => {
             console.log("Apertura modale Wipe..."); // Debug per vedere se clicca
-            
+
             // 1. Chiudi i settings
             if (settingsModal) {
                 settingsModal.classList.add('hidden');
             }
-            
+
             // 2. Apri il modale di conferma wipe
             if (confirmWipeModal) {
                 confirmWipeModal.classList.remove('hidden');
@@ -1313,7 +1502,7 @@ function setupEventListeners() {
                 if (success) {
                     if (confirmWipeModal) confirmWipeModal.classList.add('hidden');
                     showToast(translations.toast_wipe_success || "Dati resettati. Riavvio...", "info");
-                    
+
                     setTimeout(() => {
                         window.location.reload();
                     }, 1200);
@@ -1332,7 +1521,7 @@ function setupEventListeners() {
         applyBtn.onclick = async () => {
             const config = await window.api.getConfig();
             if (!config || !config.asarPath) {
-                return alert("Configura il percorso nelle impostazioni."); 
+                return alert("Configura il percorso nelle impostazioni.");
             }
             document.getElementById('confirm-modal').classList.remove('hidden');
         };
@@ -1349,9 +1538,9 @@ function setupEventListeners() {
             document.getElementById('progress-fill').style.width = "0%";
 
             const config = await window.api.getConfig();
-            const result = await window.api.applyTheme({ 
-                theme: activeTheme, 
-                asarPath: config.asarPath 
+            const result = await window.api.applyTheme({
+                theme: activeTheme,
+                asarPath: config.asarPath
             });
 
             if (!result.success) {
@@ -1484,6 +1673,65 @@ function setupEventListeners() {
                 indexToDelete = null;
             }
         });
+    }
+
+
+    // ==========================================
+    // CROP MODAL EVENT LISTENERS
+    // ==========================================
+
+    // Conferma ritaglio
+    const cropConfirmBtn = document.getElementById('crop-confirm-btn');
+    if (cropConfirmBtn) {
+        cropConfirmBtn.onclick = confirmCrop;
+    }
+
+    // Annulla ritaglio
+    const cropCancelBtn = document.getElementById('crop-cancel-btn');
+    if (cropCancelBtn) {
+        cropCancelBtn.onclick = () => {
+            if (cropperInstance) {
+                cropperInstance.destroy();
+                cropperInstance = null;
+            }
+            // Stoppa il video se in modalità video
+            const videoEl = document.getElementById('crop-video-preview');
+            if (videoEl) { videoEl.pause(); videoEl.src = ''; }
+            document.getElementById('crop-modal').classList.add('hidden');
+        };
+    }
+
+    // Tasti rapporto aspetto
+    document.querySelectorAll('.crop-ratio-btn').forEach(btn => {
+        btn.onclick = () => {
+            if (!cropperInstance) return;
+            document.querySelectorAll('.crop-ratio-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            const ratio = parseFloat(btn.dataset.ratio);
+            cropperInstance.setAspectRatio(isNaN(ratio) ? NaN : ratio);
+        };
+    });
+
+    // Tasti zoom
+    const zoomIn = document.getElementById('crop-zoom-in');
+    const zoomOut = document.getElementById('crop-zoom-out');
+    if (zoomIn) zoomIn.onclick = () => cropperInstance && cropperInstance.zoom(0.1);
+    if (zoomOut) zoomOut.onclick = () => cropperInstance && cropperInstance.zoom(-0.1);
+
+    // Tasti rotazione
+    const rotLeft = document.getElementById('crop-rotate-left');
+    const rotRight = document.getElementById('crop-rotate-right');
+    if (rotLeft) rotLeft.onclick = () => cropperInstance && cropperInstance.rotate(-90);
+    if (rotRight) rotRight.onclick = () => cropperInstance && cropperInstance.rotate(90);
+
+    // Tasto flip orizzontale
+    const flipH = document.getElementById('crop-flip-h');
+    if (flipH) {
+        flipH.onclick = () => {
+            if (!cropperInstance) return;
+            const data = cropperInstance.getData();
+            cropperInstance.scaleX(data.scaleX === -1 ? 1 : -1);
+        };
     }
 
 

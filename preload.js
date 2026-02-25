@@ -14,5 +14,9 @@ contextBridge.exposeInMainWorld('api', {
     openExternal: (url) => shell.openExternal(url),
     resetAppData: () => ipcRenderer.invoke('reset-app-data'),
     getAppVersion: () => ipcRenderer.invoke('get-app-version'),
+    // Asset locali
+    copyAssetToLocal: (sourcePath, assetType) => ipcRenderer.invoke('copy-asset-to-local', { sourcePath, assetType }),
+    getAssetAsDataUrl: (filePath) => ipcRenderer.invoke('get-asset-as-dataurl', filePath),
+    saveCroppedImage: (base64data, fileName) => ipcRenderer.invoke('save-cropped-image', { base64data, fileName }),
 });
 
