@@ -6,7 +6,7 @@ import * as asar from '@electron/asar';
 import { exec, execSync } from 'child_process';
 
 protocol.registerSchemesAsPrivileged([
-  { scheme: 'starmod', privileges: { bypassCSP: true, stream: true, secure: true, supportFetchAPI: true } }
+    { scheme: 'starmod', privileges: { bypassCSP: true, stream: true, secure: true, supportFetchAPI: true } }
 ]);
 
 const __filename = fileURLToPath(import.meta.url);
@@ -17,6 +17,7 @@ const userDataPath = app.getPath('userData'); // Cartella sicura per scrivere fi
 const CONFIG_FILE = path.join(userDataPath, 'config.json');
 const THEMES_FILE = path.join(userDataPath, 'themes.json');
 const TARGETS_FILE = path.join(userDataPath, 'targets.json');
+const USER_ASSETS_DIR = path.join(userDataPath, 'user_assets'); // Cartella per asset utente
 const isProd = app.isPackaged;
 // DICHIARAZIONE GLOBALE - Fondamentale per evitare "mainWindow is not defined"
 let mainWindow = null;
@@ -26,7 +27,7 @@ let mainWindow = null;
 const COLOR_MAP = [
     // Background speciale
     { id: "--sol-c-game-page-background", original: "6 17 25" }, // Usiamo l'HEX originale per il replace
-    
+
     // Primari
     { id: "--sol-color-primary-1", original: "#0a1d29" },
     { id: "--sol-color-primary-1-rgb", original: "10 29 41" },
@@ -38,18 +39,18 @@ const COLOR_MAP = [
     { id: "--sol-color-primary-4-rgb", original: "25 73 103" },
     { id: "--sol-color-primary-5", original: "#1e577b" },
     { id: "--sol-color-primary-5-rgb", original: "30 87 123" },
-    
+
     // Neutrali
     { id: "--sol-color-neutral-1", original: "#000000" },
     { id: "--sol-color-neutral-1-rgb", original: "0 0 0" },
-    
+
     // Accenti
-    { id: "--sol-color-accent-1",  original: "#54adf7" },
-    { id: "--sol-color-accent-1-rgb",  original: "84 173 247" },
-    { id: "--sol-color-accent-2",  original: "#6db9f8" },
-    { id: "--sol-color-accent-2-rgb",  original: "109 185 248" },
-    { id: "--sol-color-accent-3",  original: "#9ed0fa" },
-    { id: "--sol-color-accent-3-rgb",  original: "158 208 250" }
+    { id: "--sol-color-accent-1", original: "#54adf7" },
+    { id: "--sol-color-accent-1-rgb", original: "84 173 247" },
+    { id: "--sol-color-accent-2", original: "#6db9f8" },
+    { id: "--sol-color-accent-2-rgb", original: "109 185 248" },
+    { id: "--sol-color-accent-3", original: "#9ed0fa" },
+    { id: "--sol-color-accent-3-rgb", original: "158 208 250" }
 ];
 
 
@@ -77,7 +78,7 @@ async function resetAppData() {
 
 function getPrefabPath(fileName) {
     const cleanFileName = fileName.replace(/^PREFAB:/i, '').trim();
-    
+
     let baseDir;
 
     if (app.isPackaged) {
@@ -89,12 +90,12 @@ function getPrefabPath(fileName) {
         // __dirname è la cartella dove si trova main.js
         baseDir = path.join(__dirname, 'src', 'assets', 'prefab_themes');
     }
-    
+
     const finalPath = path.join(baseDir, cleanFileName);
-    
+
     // Debug opzionale per vedere il percorso finale nel terminale
     // console.log(`[Path Solver] Prefab risolto: ${finalPath}`);
-    
+
     return finalPath;
 }
 
@@ -175,14 +176,14 @@ async function ensureDefaultThemes() {
     const userDataPath = app.getPath('userData');
     const THEMES_FILE_USER = path.join(userDataPath, 'themes.json');
     // Il file originale che hai creato tu e che sta nella root del progetto
-    const THEMES_FILE_DEFAULT = path.join(__dirname, 'themes.json'); 
+    const THEMES_FILE_DEFAULT = path.join(__dirname, 'themes.json');
 
     try {
         await fs.ensureDir(userDataPath);
 
         if (!fs.existsSync(THEMES_FILE_USER)) {
             console.log("Primo avvio rilevato: Cerco temi predefiniti...");
-            
+
             if (fs.existsSync(THEMES_FILE_DEFAULT)) {
                 await fs.copy(THEMES_FILE_DEFAULT, THEMES_FILE_USER);
                 console.log("Temi per i tester copiati con successo in AppData!");
@@ -201,8 +202,8 @@ async function ensureDefaultThemes() {
 ipcMain.handle('get-config', async () => {
     try {
         // Se la cartella userData non esiste ancora, fs-extra potrebbe fallire
-        await fs.ensureDir(userDataPath); 
-        
+        await fs.ensureDir(userDataPath);
+
         if (fs.existsSync(CONFIG_FILE)) {
             return await fs.readJson(CONFIG_FILE);
         }
@@ -231,9 +232,9 @@ ipcMain.handle('save-themes', async (event, themesArray) => {
         await fs.ensureDir(userDataPath); // Sicurezza extra
         await fs.writeJson(THEMES_FILE, themesArray, { spaces: 2 });
         return true;
-    } catch (e) { 
+    } catch (e) {
         console.error("Errore salvataggio temi:", e);
-        return false; 
+        return false;
     }
 });
 
@@ -242,11 +243,11 @@ ipcMain.handle('select-asar', async () => {
         properties: ['openFile'],
         filters: [{ name: 'ASAR Files', extensions: ['asar'] }]
     });
-    
+
     if (canceled) return null;
-    
+
     const config = { asarPath: filePaths[0] };
-    
+
     try {
         // Assicurati che la cartella userData esista prima di scrivere
         await fs.ensureDir(userDataPath);
@@ -266,7 +267,7 @@ ipcMain.handle('apply-theme', async (event, { theme, asarPath }) => {
     const unpackedBackup = backupPath + ".unpacked";
     const tempWorkDir = path.join(app.getPath('temp'), 'starmod_work');
     const extractDir = path.join(tempWorkDir, 'extracted');
-    
+
     // Forza la chiusura di RSI Launcher
     try {
         execSync('taskkill /F /IM "RSI Launcher.exe" /T', { stdio: 'ignore' });
@@ -274,13 +275,13 @@ ipcMain.handle('apply-theme', async (event, { theme, asarPath }) => {
 
     try {
         // --- 1. GESTIONE BACKUP (ASAR + UNPACKED) ---
-        event.sender.send('download-progress', { percent: 5, i18nKey: "progress_verifying" });        
+        event.sender.send('download-progress', { percent: 5, i18nKey: "progress_verifying" });
         process.noAsar = true; // Disabilita per copiare i file fisici
 
         if (!fs.existsSync(backupPath)) {
             console.log("Creazione backup ASAR principale...");
             await fs.copy(asarPath, backupPath);
-            
+
             // FONDAMENTALE: Se esiste la cartella .unpacked, copiala rinominandola come il backup
             if (fs.existsSync(unpackedSource)) {
                 console.log("Creazione backup moduli nativi (.unpacked)...");
@@ -291,7 +292,7 @@ ipcMain.handle('apply-theme', async (event, { theme, asarPath }) => {
         // --- 2. PULIZIA E PREPARAZIONE ---
         event.sender.send('download-progress', { percent: 10, i18nKey: "progress_preparing" });
         if (fs.existsSync(tempWorkDir)) {
-            await fs.remove(tempWorkDir).catch(() => {});
+            await fs.remove(tempWorkDir).catch(() => { });
         }
         await fs.ensureDir(extractDir);
 
@@ -300,12 +301,12 @@ ipcMain.handle('apply-theme', async (event, { theme, asarPath }) => {
 
         try {
             // Per l'estrazione, noAsar deve essere FALSE affinché il modulo asar legga il file come archivio
-            process.noAsar = false; 
-            
+            process.noAsar = false;
+
             // asar.extractAll cercherà automaticamente 'app-backup.asar.unpacked' 
             // per estrarre i file mancanti che hanno causato l'errore ENOENT
             asar.extractAll(path.resolve(backupPath), path.resolve(extractDir));
-            
+
             process.noAsar = true; // Riabilita per le modifiche ai file
         } catch (asarErr) {
             process.noAsar = true;
@@ -326,11 +327,18 @@ ipcMain.handle('apply-theme', async (event, { theme, asarPath }) => {
         for (const asset of assetTasks) {
             let userFile = theme.assets?.[asset.id];
             if (userFile) {
-                const finalSourcePath = userFile.startsWith('PREFAB:') ? getPrefabPath(userFile) : userFile;
+                let finalSourcePath;
+                if (userFile.startsWith('PREFAB:')) {
+                    finalSourcePath = getPrefabPath(userFile);
+                } else if (userFile.startsWith('LOCAL_ASSET:')) {
+                    finalSourcePath = path.join(USER_ASSETS_DIR, userFile.replace('LOCAL_ASSET:', ''));
+                } else {
+                    finalSourcePath = userFile;
+                }
 
                 if (fs.existsSync(finalSourcePath)) {
                     let destName = asset.original;
-                    
+
                     // Se l'utente carica un logo PNG, cambiamo l'estensione della destinazione
                     if (asset.id === 'logo' && finalSourcePath.toLowerCase().endsWith('.png')) {
                         destName = 'sc-game-logo-wide.png';
@@ -346,27 +354,27 @@ ipcMain.handle('apply-theme', async (event, { theme, asarPath }) => {
         // --- 5 & 5.5. PATCH LOGICA JS (Colori, Musiche e Logo) ---
         event.sender.send('download-progress', { percent: 70, i18nKey: "progress_patching" });
         const jsFolder = path.join(internalAppPath, 'static', 'js');
-        
+
         if (fs.existsSync(jsFolder)) {
             const files = await fs.readdir(jsFolder);
             const mainJsFile = files.find(f => f.startsWith('main.') && f.endsWith('.js'));
-            
+
             if (mainJsFile) {
                 const mainJsPath = path.join(jsFolder, mainJsFile);
                 let jsContent = await fs.readFile(mainJsPath, 'utf8');
 
                 // A. PATCH COLORI (HEX + RGB)
                 COLOR_MAP.forEach(c => {
-                    const userValue = theme.colors[c.id]; 
-                    
+                    const userValue = theme.colors[c.id];
+
                     if (userValue) {
                         // Usiamo 'gi' per HEX (case-insensitive) e 'g' per RGB
                         const isHex = c.original.startsWith('#');
                         const regex = new RegExp(c.original, isHex ? 'gi' : 'g');
-                        
+
                         // Contiamo quante sostituzioni facciamo (opzionale per debug)
                         const occurrences = (jsContent.match(regex) || []).length;
-                        
+
                         if (occurrences > 0) {
                             jsContent = jsContent.replace(regex, userValue);
                             console.log(`[COLOR PATCH] ${c.id}: Sostituite ${occurrences} occorrenze di ${c.original} con ${userValue}`);
@@ -389,7 +397,7 @@ ipcMain.handle('apply-theme', async (event, { theme, asarPath }) => {
                     // Spegniamo Lottie
                     jsContent = jsContent.replace(/playLottie:!0/g, 'playLottie:false');
                     jsContent = jsContent.replace(/logoAnimation:".*?\.json"/g, 'logoAnimation:void 0');
-                    
+
                     // Se è un PNG, aggiorniamo il riferimento
                     if (theme.assets.logo.toLowerCase().endsWith('.png')) {
                         jsContent = jsContent.replace('sc-game-logo-wide.svg', 'sc-game-logo-wide.png');
@@ -420,14 +428,14 @@ ipcMain.handle('apply-theme', async (event, { theme, asarPath }) => {
         // --- 7. RICOMPILAZIONE ASAR ---
         event.sender.send('download-progress', { percent: 90, i18nKey: "progress_rebuilding" });
         const finalAsarTemp = path.join(tempWorkDir, 'app_final.asar');
-        
+
         process.noAsar = false;
         await asar.createPackage(extractDir, finalAsarTemp);
         process.noAsar = true;
 
         // --- 8. FINALIZZAZIONE ---
         event.sender.send('download-progress', { percent: 98, i18nKey: "progress_finalizing" });
-        
+
         const winTempPath = path.normalize(finalAsarTemp);
         const winDestPath = path.normalize(asarPath);
 
@@ -442,8 +450,8 @@ ipcMain.handle('apply-theme', async (event, { theme, asarPath }) => {
             fs.copySync(winTempPath, winDestPath);
         }
 
-        process.noAsar = false; 
-        
+        process.noAsar = false;
+
         new Notification({
             title: 'StarMod Launcher',
             body: 'Tema applicato con successo!',
@@ -489,7 +497,7 @@ ipcMain.handle('check-file-exists-old', async (event, filePath) => {
         }
 
         const exists = fs.existsSync(targetPath);
-        
+
         // Se esiste, restituiamo un oggetto con il percorso "usabile" dall'HTML
         return {
             exists: exists,
@@ -509,24 +517,89 @@ ipcMain.handle('check-file-exists', async (event, filePath) => {
 
     try {
         let targetPath = filePath;
-        
+
         if (filePath.startsWith('PREFAB:')) {
             targetPath = getPrefabPath(filePath);
-            
         } else if (filePath.startsWith('MASK:')) {
             const fileName = filePath.replace('MASK:', '');
-            targetPath = isProd
-                ? path.join(process.resourcesPath, 'app.asar', 'src', 'assets', 'mask', fileName)
-                : path.join(__dirname, 'src', 'assets', 'mask', fileName);    
+            // For built-in mask assets, we can reliably use relative paths in the renderer.
+            // We bypass the native file check and direct starmod:// protocol because it can fail in ASAR.
+            return { exists: true, url: `assets/mask/${fileName}` };
+        } else if (filePath.startsWith('LOCAL_ASSET:')) {
+            const fileName = filePath.replace('LOCAL_ASSET:', '');
+            targetPath = path.join(USER_ASSETS_DIR, fileName);
         }
 
         const exists = fs.existsSync(targetPath);
         const finalUrl = exists ? `starmod://${targetPath}` : null;
-        
+
         return { exists, url: finalUrl };
     } catch (err) {
         console.error("Errore nel check:", err);
         return { exists: false, url: null };
+    }
+});
+
+
+// --- GESTIONE ASSET LOCALI ---
+
+// Copia un file nella cartella user_assets locale
+ipcMain.handle('copy-asset-to-local', async (event, { sourcePath, assetType }) => {
+    try {
+        await fs.ensureDir(USER_ASSETS_DIR);
+
+        const ext = path.extname(sourcePath);
+        const baseName = path.basename(sourcePath, ext);
+        const timestamp = Date.now();
+        const newFileName = `${assetType}_${timestamp}_${baseName}${ext}`;
+        const destPath = path.join(USER_ASSETS_DIR, newFileName);
+
+        await fs.copy(sourcePath, destPath, { overwrite: true });
+        console.log(`[Asset] Copiato localmente: ${newFileName}`);
+
+        return { success: true, localPath: `LOCAL_ASSET:${newFileName}`, fileName: newFileName };
+    } catch (err) {
+        console.error('[Asset] Errore copia locale:', err);
+        return { success: false, error: err.message };
+    }
+});
+
+// Legge un file e ritorna il suo contenuto come Data URL base64 (per Cropper.js)
+ipcMain.handle('get-asset-as-dataurl', async (event, filePath) => {
+    try {
+        let targetPath = filePath;
+        if (filePath.startsWith('LOCAL_ASSET:')) {
+            targetPath = path.join(USER_ASSETS_DIR, filePath.replace('LOCAL_ASSET:', ''));
+        }
+
+        const buffer = await fs.readFile(targetPath);
+        const ext = path.extname(targetPath).toLowerCase().replace('.', '');
+        const mimeMap = { jpg: 'jpeg', jpeg: 'jpeg', png: 'png', webp: 'webp', gif: 'gif', svg: 'svg+xml' };
+        const mime = mimeMap[ext] || 'png';
+        const base64 = buffer.toString('base64');
+        return `data:image/${mime};base64,${base64}`;
+    } catch (err) {
+        console.error('[Asset] Errore lettura dataurl:', err);
+        return null;
+    }
+});
+
+// Salva i dati base64 (output di Cropper.js) come file nella user_assets
+ipcMain.handle('save-cropped-image', async (event, { base64data, fileName }) => {
+    try {
+        await fs.ensureDir(USER_ASSETS_DIR);
+
+        const destPath = path.join(USER_ASSETS_DIR, fileName);
+        // Rimuovi il prefisso data:image/...;base64,
+        const base64Clean = base64data.replace(/^data:image\/[a-z+]+;base64,/, '');
+        const buffer = Buffer.from(base64Clean, 'base64');
+        await fs.writeFile(destPath, buffer);
+        console.log(`[Asset] Immagine ritagliata salvata: ${fileName}`);
+
+        return { success: true, localPath: `LOCAL_ASSET:${fileName}`, fileName };
+    } catch (err) {
+        console.error('[Asset] Errore salvataggio crop:', err);
+        return { success: false, error: err.message };
     }
 });
 
@@ -554,12 +627,12 @@ app.whenReady().then(async () => {
     protocol.handle('starmod', async (request) => {
         // 1. Rimuovi lo schema starmod://
         let urlString = request.url.replace('starmod://', '');
-        
+
         // 2. IMPORTANTE: Rimuovi il timestamp (?t=...) per la ricerca sul disco
         // ma tienilo per la richiesta web se necessario. 
         // Qui lo puliamo completamente per ottenere il path pulito.
-        const cleanUrl = urlString.split('?')[0]; 
-        
+        const cleanUrl = urlString.split('?')[0];
+
         let filePath = decodeURIComponent(cleanUrl);
 
         // 3. Fix specifico per Windows
