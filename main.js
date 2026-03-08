@@ -628,8 +628,6 @@ app.whenReady().then(async () => {
         // 1. Rimuovi lo schema starmod://
         let urlString = request.url.replace('starmod://', '');
 
-        // 2. IMPORTANTE: Rimuovi il timestamp (?t=...) per la ricerca sul disco
-        // ma tienilo per la richiesta web se necessario. 
         // Qui lo puliamo completamente per ottenere il path pulito.
         const cleanUrl = urlString.split('?')[0];
 
