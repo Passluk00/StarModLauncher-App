@@ -1,41 +1,5 @@
 [
   {
-    "name": "Invictus Launch Week",
-    "colors": {
-      "--sol-color-primary-1": "#0A1429",
-      "--sol-color-primary-1-rgb": "10 20 41",
-      "--sol-c-game-page-background": "6 12 25",
-      "--sol-color-primary-2": "#0F1E3E",
-      "--sol-color-primary-2-rgb": "15 30 62",
-      "--sol-color-primary-3": "#142852",
-      "--sol-color-primary-3-rgb": "20 40 82",
-      "--sol-color-primary-4": "#193267",
-      "--sol-color-primary-4-rgb": "25 50 103",
-      "--sol-color-primary-5": "#1E3B7B",
-      "--sol-color-primary-5-rgb": "30 59 123",
-      "--sol-color-primary-6": "#284FA4",
-      "--sol-color-primary-6-rgb": "40 79 164",
-      "--sol-color-primary-7": "#6F92DC",
-      "--sol-color-primary-7-rgb": "111 146 220",
-      "--sol-color-primary-8": "#ADC1EB",
-      "--sol-color-primary-8-rgb": "173 193 235",
-      "--sol-color-neutral-1": "#000",
-      "--sol-color-neutral-1-rgb": "0 0 0",
-      "--sol-color-accent-1": "#F7C654",
-      "--sol-color-accent-1-rgb": "247 198 84",
-      "--sol-color-accent-2": "#F8CE6D",
-      "--sol-color-accent-2-rgb": "248 206 109",
-      "--sol-color-accent-3": "#FADE9E",
-      "--sol-color-accent-3-rgb": "250 222 158"
-    },
-    "assets": {
-      "video": "PREFAB:sc_bg_video.webm",
-      "audio": "PREFAB:ilw.ogg",
-      "image": null,
-      "logo": null
-    }
-  },
-  {
     "name": "StarKitten",
     "colors": {
       "--sol-color-primary-1": "#5e1732",
@@ -108,48 +72,6 @@
       "video": null,
       "audio": null,
       "image": "PREFAB:sc_bg_fallback_oled.jpg",
-      "logo": null
-    }
-  },
-  {
-    "name": "Miku",
-    "colors": {
-      "--sol-color-primary-1": "#073E72",
-      "--sol-color-primary-1-rgb": "7 62 114",
-      
-      "--sol-color-primary-2": "#1761A6",
-      "--sol-color-primary-2-rgb": "23 97 166",
-      
-      "--sol-color-primary-3": "#004F99",
-      "--sol-color-primary-3-rgb": "0 79 153",
-      
-      "--sol-color-primary-4": "#227A99",
-      "--sol-color-primary-4-rgb": "34 122 153",
-      "--sol-color-primary-5": "#2f96b6",
-      "--sol-color-primary-5-rgb": "47 150 182",
-      "--sol-color-primary-6": "#34b1d5",
-      "--sol-color-primary-6-rgb": "52 177 213",
-      "--sol-color-primary-7": "#5ccfe6",
-      "--sol-color-primary-7-rgb": "92 207 230",
-      "--sol-color-primary-8": "#a8e7f5",
-      "--sol-color-primary-8-rgb": "168 231 245",
-
-      "--sol-color-neutral-1": "#000",
-      "--sol-color-neutral-1-rgb": "0 0 0",
-      
-      "--sol-color-accent-1": "#00B5E2",
-      "--sol-color-accent-1-rgb": "0 181 226",
-      "--sol-color-accent-2": "#00eaff",
-      "--sol-color-accent-2-rgb": "0 234 255",
-      "--sol-color-accent-3": "#3DD8FF",
-      "--sol-color-accent-3-rgb": "61 216 255",
-
-      "--sol-c-game-page-background": "7 91 127"
-    },
-    "assets": {
-      "video": null,
-      "audio": "PREFAB:miku.ogg",
-      "image": "PREFAB:sc_bg_fallback_miku.jpg",
       "logo": null
     }
   },
