@@ -32,6 +32,7 @@
   "toast_save_error": "Ошибка при сохранении!",
   "toast_system_error": "Системная ошибка при сохранении",
   "toast_missing_files": "Некоторые файлы темы отсутствуют",
+  "toast_theme_deleted": "Тема успешно удалена",
   "no_file_selected": "Файл не выбран",
   "btn_select_file": "Выбрать файл",
   "settings_title": "Настройки",
@@ -98,5 +99,8 @@
   "toast_asset_copied": "Файл скопирован локально",
   "modal_video_preview": "Предпросмотр видео",
   "btn_video_confirm": "✔ ИСПОЛЬЗОВАТЬ ЭТО ВИДЕО",
-  "crop_video_hint": "Предпросмотр выбранного видео. Нажмите Подтвердить, чтобы использовать."
+  "crop_video_hint": "Предпросмотр выбранного видео. Нажмите Подтвердить, чтобы использовать.",
+  "update_title": "Новое обновление!",
+  "update_description": "Доступна новая версия StarModLauncher.",
+  "btn_update_download": "Скачать обновление"
 }

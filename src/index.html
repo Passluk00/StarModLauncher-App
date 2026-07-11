@@ -326,6 +326,27 @@
         </div>
     </div>
 
+    <div id="update-banner" class="overlay hidden" style="z-index: 9999;">
+        <div class="modal-box">
+            <div class="modal-header" style="text-align: center; margin-bottom: 15px;">
+                <svg viewBox="0 0 24 24" width="48" height="48" fill="#6fb2dc">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+                </svg>
+                <h3 data-i18n="update_title" style="margin-top: 10px;">New Update!</h3>
+            </div>
+            
+            <p data-i18n="update_description" id="update-banner-desc" style="text-align: center;">È disponibile una nuova versione di StarModLauncher.</p>
+            
+            <div id="update-progress-container" class="progress-bar-container hidden" style="margin-top: 20px;">
+                <div id="update-progress-fill" style="width: 0%; height: 100%; background: #6fb2dc; transition: width 0.3s ease;"></div>
+            </div>
+            
+            <div class="modal-buttons" style="margin-top: 25px;">
+                <button id="update-dismiss-btn" data-i18n="btn_close">Ignora</button>
+                <button id="update-download-btn" class="primary" data-i18n="btn_update_download">Scarica Aggiornamento</button>
+            </div>
+        </div>
+    </div>
 
     <div id="toast-container" class="toast-container"></div>
 

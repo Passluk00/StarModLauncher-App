@@ -24,6 +24,7 @@
   "progress_working": "Lavorazione...",
   "btn_close": "Chiudi",
   "modal_delete_title": "Elimina Progetto",
+  "toast_theme_deleted": "Tema eliminato con successo",
   "modal_delete_desc": "Sei sicuro di voler eliminare il tema",
   "modal_delete_warning": "Questa azione non è reversibile.",
   "btn_delete": "ELIMINA",
@@ -98,5 +99,8 @@
   "toast_asset_copied": "Asset copiato localmente",
   "modal_video_preview": "Anteprima Video",
   "btn_video_confirm": "✔ USA QUESTO VIDEO",
-  "crop_video_hint": "Anteprima del video selezionato. Premi Conferma per usarlo."
+  "crop_video_hint": "Anteprima del video selezionato. Premi Conferma per usarlo.",
+  "update_title": "Nuovo Aggiornamento!",
+  "update_description": "È disponibile una nuova versione di StarModLauncher.",
+  "btn_update_download": "Scarica Aggiornamento"
 }

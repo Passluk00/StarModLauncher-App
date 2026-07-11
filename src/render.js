@@ -1,3 +1,39 @@
+/**
+ * ============================================================================
+ *  StarModLauncher-App — Renderer Process (UI logic)
+ * ============================================================================
+ *
+ *  Runs inside the BrowserWindow's web page (src/index.html). Talks to the
+ *  main process exclusively through the `window.api` bridge exposed by
+ *  preload.js (see PRELOAD_ADDITIONS.js for the update-checker / language
+ *  bridge functions this file expects to exist).
+ *
+ *  Responsibilities:
+ *    - Theme CRUD: create / select / edit / save / delete themes stored in
+ *      themes.json (persisted through the main process).
+ *    - Color editor: renders an `iro.js` color wheel + hex input per CSS
+ *      custom property listed in COLOR_MAP, live-previews the change on the
+ *      mock launcher UI, and stores the result on `activeTheme.colors`.
+ *    - Media editor: video/audio/image/logo pickers, including an image
+ *      crop modal (Cropper.js) and a video preview modal.
+ *    - Localization: loads `./locales/<lang>.json` and applies `data-i18n` /
+ *      `data-i18n-placeholder` attributes across the DOM. The selected
+ *      language is persisted both in `localStorage` (instant local cache)
+ *      and in the main process's config.json (durable source of truth),
+ *      so the app always restarts in the language the user last chose.
+ *    - Auto-update UI: listens for the `update-available` event pushed by
+ *      the main process at startup and shows a dismissible banner with a
+ *      "Download" button that triggers the installer download + relaunch.
+ *    - Apply flow: sends the active theme + configured app.asar path to the
+ *      main process's `apply-theme` handler and reflects its progress
+ *      events in a progress bar overlay.
+ * ============================================================================
+ */
+
+// --- LAYER BINDINGS -----------------------------------------------------
+// Maps a subset of CSS custom properties to the DOM elements (masked PNG
+// layers in the mock preview) whose background-color should update live
+// as the user edits that color.
 const LAYER_BINDINGS = {
     "--sol-color-primary-1": "ui-prim1",
     "--sol-color-primary-1-rgb": "ui-prim1rgb",
@@ -10,7 +46,9 @@ const LAYER_BINDINGS = {
     "--sol-color-neutral-4": "ui-neutral4"
 };
 
-
+// --- COLOR MAP (renderer copy) -------------------------------------------
+// Mirrors the `COLOR_MAP` in main.js. Used to render the color-picker UI
+// and to seed a brand-new theme's default colors before the user edits it.
 const COLOR_MAP = [
     { id: "--sol-color-primary-1", original: "#0a1d29", label: "Primary 1", preview: "prim1.png" },
     { id: "--sol-color-primary-1-rgb", original: "10 29 41", label: "Primario 1 (RGB)", preview: "prim1rgb.png" },
@@ -29,42 +67,44 @@ const COLOR_MAP = [
     { id: "--sol-c-game-page-background", original: "6 17 25", label: "Background", preview: "bg.png" }
 ];
 
-
+// --- MODULE STATE ---------------------------------------------------------
 let themes = [];
 let activeTheme = null;
 let indexToDelete = null;
 let originalImageData = null;
 let translations = {};
 
-// Stato modale ritaglio
+// Crop modal state
 let cropperInstance = null;
-let cropMediaId = null;      // 'image' | 'logo'
-let cropLocalFileName = null; // nome file in user_assets
+let cropMediaId = null;      // 'image' | 'logo' | 'video'
+let cropLocalFileName = null; // file name inside user_assets
 
+
+// ============================================================================
+//  THEME-APPLICATION PROGRESS
+// ============================================================================
 
 window.api.onProgress((data) => {
     const fill = document.getElementById('progress-fill');
     const status = document.getElementById('progress-status');
     const footer = document.getElementById('progress-footer');
-    const modalTitle = document.querySelector('#progress-overlay h3'); // Nota: ho corretto il selettore in base al tuo HTML precedente
+    const modalTitle = document.querySelector('#progress-overlay h3');
 
     if (fill) fill.style.width = data.percent + '%';
 
-    // Gestione dello stato con traduzione dinamica
+    // Show localized status text using the i18n key sent by main.js,
+    // falling back to a raw status string if no key was provided.
     if (status) {
         if (data.i18nKey) {
-            // Usa la chiave inviata dal main.js per ottenere il testo tradotto
             status.innerText = translations[data.i18nKey] || data.i18nKey;
         } else if (data.status) {
-            // Fallback se per qualche motivo arriva ancora una stringa fissa
             status.innerText = data.status;
         }
     }
 
-    // Se il processo è completato
     if (data.percent === 100) {
         if (modalTitle) {
-            modalTitle.innerText = translations.progress_completed || "Installazione completata!";
+            modalTitle.innerText = translations.progress_completed || "Installation complete!";
         }
 
         if (footer) {
@@ -73,52 +113,146 @@ window.api.onProgress((data) => {
     }
 });
 
+
+// ============================================================================
+//  AUTO-UPDATE UI
+// ============================================================================
+
+/**
+ * Wires up the listeners for the auto-update system. Must be called once
+ * during `init()`. The main process pushes an `update-available` event a
+ * few seconds after startup if a newer GitHub release exists.
+ */
+function initUpdateChecker() {
+    window.api.onUpdateAvailable((info) => {
+        if (info && info.available) {
+            showUpdateBanner(info);
+        }
+    });
+
+    window.api.onUpdateDownloadProgress((data) => {
+        const fill = document.getElementById('update-progress-fill');
+        if (fill) fill.style.width = `${data.percent}%`;
+    });
+}
+
+/**
+ * Displays the persistent "update available" banner and wires its buttons.
+ * @param {{version: string, downloadUrl: string|null, releaseUrl: string}} info
+ */
+function showUpdateBanner(info) {
+    const banner = document.getElementById('update-banner');
+    if (!banner) return;
+
+    const descTemplate = translations.update_available_desc || 'A new version ({{version}}) of StarModLauncher is available.';
+    const descEl = document.getElementById('update-banner-desc');
+    if (descEl) descEl.innerText = descTemplate.replace('{{version}}', info.version);
+
+    banner.classList.remove('hidden');
+
+    const downloadBtn = document.getElementById('update-download-btn');
+    const progressContainer = document.getElementById('update-progress-container');
+
+    if (downloadBtn) {
+        downloadBtn.disabled = false;
+        downloadBtn.innerText = translations.btn_update_download || 'Download';
+
+        downloadBtn.onclick = async () => {
+            if (!info.downloadUrl) {
+                // The release has no attached installer asset: fall back to
+                // opening the release page in the system browser.
+                if (window.api.openExternal) window.api.openExternal(info.releaseUrl);
+                return;
+            }
+
+            downloadBtn.disabled = true;
+            downloadBtn.innerText = translations.update_downloading || 'Downloading...';
+            if (progressContainer) progressContainer.classList.remove('hidden');
+
+            const result = await window.api.downloadUpdate(info.downloadUrl);
+
+            // On success the main process quits the app to run the installer,
+            // so this branch only ever executes on failure.
+            if (!result.success) {
+                showToast(translations.update_download_error || 'Error downloading the update', 'error');
+                downloadBtn.disabled = false;
+                downloadBtn.innerText = translations.btn_update_download || 'Download';
+                if (progressContainer) progressContainer.classList.add('hidden');
+            }
+        };
+    }
+
+    const dismissBtn = document.getElementById('update-dismiss-btn');
+    if (dismissBtn) {
+        dismissBtn.onclick = () => banner.classList.add('hidden');
+    }
+}
+
+
+// ============================================================================
+//  STARTUP HELPERS
+// ============================================================================
+
 async function displayVersion() {
     const versionDisplay = document.getElementById('app-version-display');
     if (versionDisplay) {
         try {
-            // Recupera la versione reale dal Main Process
             const version = await window.api.getAppVersion();
             versionDisplay.innerText = version;
         } catch (error) {
-            console.error("Errore nel recupero versione:", error);
-            // Il fallback 1.0.0 è già nell'HTML, quindi non serve fare altro
+            console.error("Error retrieving app version:", error);
+            // The HTML already has a "1.0.0" fallback, nothing else to do here.
         }
     }
 }
 
+/**
+ * Loads a locale JSON file, applies every `data-i18n` / `data-i18n-placeholder`
+ * element on the page, and persists the choice both locally (instant) and
+ * through the main process (durable — survives even if localStorage is
+ * ever cleared, e.g. by a future browser-storage reset).
+ * @param {string} lang - Two-letter language code (must match a file under ./locales/).
+ */
 async function setLanguage(lang) {
     try {
         const response = await fetch(`./locales/${lang}.json`);
         translations = await response.json();
 
-        // Traduci tutti gli elementi
         document.querySelectorAll('[data-i18n]').forEach(el => {
             const key = el.getAttribute('data-i18n');
             if (translations[key]) el.innerText = translations[key];
         });
 
-        // Traduci i placeholder (fondamentale per i modali)
         document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
             const key = el.getAttribute('data-i18n-placeholder');
             if (translations[key]) el.placeholder = translations[key];
         });
 
-        // Sincronizza il selettore grafico
         const langSwitch = document.getElementById('lang-switch');
         if (langSwitch) langSwitch.value = lang;
 
+        // Dual-write: localStorage gives an instant read on next boot even
+        // before the main process responds; config.json is the durable
+        // source of truth `init()` prefers when both are available.
         localStorage.setItem('preferred-lang', lang);
+        if (window.api.saveLanguage) {
+            await window.api.saveLanguage(lang);
+        }
 
         if (activeTheme && document.getElementById('editor-view').style.display !== 'none') {
-            initPicker(); // Ricarica i testi dell'editor
+            initPicker(); // Reload the editor's localized labels.
         }
 
     } catch (err) {
-        console.error("Errore nel caricamento della lingua:", err);
+        console.error("Error loading language:", err);
     }
 }
 
+/**
+ * Verifies that every media asset referenced by a theme still exists on
+ * disk, warning the user (via toast) if anything is missing — e.g. because
+ * a local asset file was manually deleted outside the app.
+ */
 async function verifyThemeFiles(theme) {
     if (!theme.assets) return true;
 
@@ -135,7 +269,7 @@ async function verifyThemeFiles(theme) {
     }
 
     if (missingFiles.length > 0) {
-        console.warn("File mancanti rilevati:", missingFiles);
+        console.warn("Missing files detected:", missingFiles);
         const msg = translations.toast_missing_files || "Alcuni file del tema mancano all'appello";
         showToast(msg, "error");
         return false;
@@ -143,7 +277,10 @@ async function verifyThemeFiles(theme) {
     return true;
 }
 
-// vecchio
+/**
+ * @deprecated Superseded by `initPicker()`. Kept only for reference — not
+ * called anywhere in this file. Safe to delete once confirmed unused.
+ */
 async function initPickerOld() {
     const container = document.querySelector('.controls');
     if (!container) return;
@@ -151,7 +288,6 @@ async function initPickerOld() {
 
     await verifyThemeFiles(activeTheme);
 
-    // 1. CREAZIONE SEZIONI
     const sectionMain = createSection(translations.groupMain || "Interfaccia Principale");
     const sectionMenu = createSection(translations.groupMenu || "Menu");
     const sectionMedia = createSection(translations.groupFiles || "File Multimediali");
@@ -163,7 +299,6 @@ async function initPickerOld() {
     const mainContent = sectionMain.querySelector('.section-content');
     const menuContent = sectionMenu.querySelector('.section-content');
 
-    // 2. GENERAZIONE COLOR PICKERS (Logica consolidata con applyUpdate)
     COLOR_MAP.forEach(target => {
         const safeId = target.id.replace(/-/g, '_');
         const card = document.createElement('div');
@@ -237,10 +372,9 @@ async function initPickerOld() {
             }
         });
 
-        applyUpdate(currentColor); // Forza inizializzazione
+        applyUpdate(currentColor); // Force initial sync.
     });
 
-    // 3. SEZIONE MEDIA - NUOVO STILE "CYBER-FILE"
     const mediaConfigs = [
         { id: 'video', labelKey: 'media_video', ext: 'video', accept: '.mp4,.webm,.ogv' },
         { id: 'audio', labelKey: 'media_audio', ext: 'audio', accept: '.mp3,.wav,.ogg' },
@@ -265,7 +399,7 @@ async function initPickerOld() {
             </div>
             <div class="file-visual-container">
                 <div class="file-path-display" id="path-${media.id}" title="${currentPath}">
-                    <span class="file-icon">📁</span>
+                    <span class="file-icon">\ud83d\udcc1</span>
                     <span class="file-name">${displayFileName}</span>
                 </div>
                 <button id="btn-${media.id}" class="cyber-button-small">
@@ -286,16 +420,13 @@ async function initPickerOld() {
                 if (!activeTheme.assets) activeTheme.assets = {};
                 activeTheme.assets[media.id] = path;
 
-                // 1. Ottieni l'URL sicuro e gestisci l'anti-cache
                 const check = await window.api.checkFileExists(path);
-                // Aggiungiamo il timestamp per forzare il refresh immediato della preview
                 const safeUrl = check.exists ? `${check.url.replace(/\\/g, '/')}?t=${new Date().getTime()}` : path;
 
                 const fileName = path.split(/[\\/]/).pop();
                 const displayEl = document.querySelector(`#path-${media.id} .file-name`);
                 if (displayEl) displayEl.innerText = fileName;
 
-                // 2. Anteprime immediate intelligenti
                 if (media.id === 'logo') {
                     const el = document.getElementById('logo');
                     if (el) el.src = safeUrl;
@@ -305,17 +436,14 @@ async function initPickerOld() {
                     const imgEl = document.getElementById('sfondo-utente');
                     const vidEl = document.getElementById('sfondo-video');
 
-                    // Controlliamo se il file selezionato è un video
                     const isVideo = path.toLowerCase().match(/\.(mp4|webm|ogv|mov)/);
 
                     if (isVideo && vidEl) {
-                        // Nascondi immagine, mostra e avvia video
                         if (imgEl) imgEl.style.display = "none";
                         vidEl.src = safeUrl;
                         vidEl.style.display = "block";
-                        vidEl.play().catch(e => console.warn("Errore autoplay preview:", e));
+                        vidEl.play().catch(e => console.warn("Preview autoplay failed:", e));
                     } else if (imgEl) {
-                        // Nascondi video, mostra immagine
                         if (vidEl) {
                             vidEl.pause();
                             vidEl.style.display = "none";
@@ -326,7 +454,6 @@ async function initPickerOld() {
                     }
                 }
 
-                // 3. Salva tutto
                 await window.api.saveThemes(themes);
                 showToast(translations.toast_file_updated || "Media aggiornato", "success");
             }
@@ -335,6 +462,10 @@ async function initPickerOld() {
 }
 
 
+/**
+ * Builds the whole color/media editor UI for the currently active theme
+ * inside `.controls`. Called every time the editor view is (re)opened.
+ */
 async function initPicker() {
     const container = document.querySelector('.controls');
     if (!container) return;
@@ -342,7 +473,7 @@ async function initPicker() {
 
     await verifyThemeFiles(activeTheme);
 
-    // 1. CREAZIONE SEZIONI
+    // 1. SECTIONS
     const sectionMain = createSection(translations.groupMain || "Interfaccia Principale");
     const sectionMenu = createSection(translations.groupMenu || "Menu");
     const sectionMedia = createSection(translations.groupFiles || "File Multimediali");
@@ -354,7 +485,7 @@ async function initPicker() {
     const mainContent = sectionMain.querySelector('.section-content');
     const menuContent = sectionMenu.querySelector('.section-content');
 
-    // 2. GENERAZIONE COLOR PICKERS
+    // 2. COLOR PICKERS
     COLOR_MAP.forEach(target => {
         const safeId = target.id.replace(/-/g, '_');
         const card = document.createElement('div');
@@ -430,7 +561,7 @@ async function initPicker() {
         applyUpdate(currentColor);
     });
 
-    // 3. SEZIONE MEDIA - LOGICA VIDEO IMPLEMENTATA
+    // 3. MEDIA SECTION
     const mediaConfigs = [
         { id: 'video', labelKey: 'media_video', ext: 'video', accept: '.mp4,.webm,.ogv' },
         { id: 'audio', labelKey: 'media_audio', ext: 'audio', accept: '.mp3,.wav,.ogg' },
@@ -440,8 +571,8 @@ async function initPicker() {
 
     const mediaContent = sectionMedia.querySelector('.section-content');
 
-    // IMPORTANTE: Prima di generare i bottoni, forziamo l'aggiornamento multimediale
-    // Questo caricherà correttamente il video se già presente nel tema all'apertura
+    // Refresh the preview media first so a video already saved on the
+    // active theme starts playing as soon as the editor opens.
     await updateThemeMedia();
 
     mediaConfigs.forEach(media => {
@@ -459,7 +590,7 @@ async function initPicker() {
             </div>
             <div class="file-visual-container">
                 <div class="file-path-display" id="path-${media.id}" title="${currentPath}">
-                    <span class="file-icon">📁</span>
+                    <span class="file-icon">\ud83d\udcc1</span>
                     <span class="file-name">${displayFileName}</span>
                 </div>
                 <button id="btn-${media.id}" class="cyber-button-small">
@@ -478,19 +609,16 @@ async function initPicker() {
 
             if (!selectedPath) return;
 
-            // Per immagini e loghi → apri il crop modal
-            // Per video → apri il modale di anteprima
+            // Images/logos/videos go through the crop-or-preview modal;
+            // audio is copied locally and saved directly.
             if (media.id === 'image' || media.id === 'logo' || media.id === 'video') {
-                // Prima copia il file localmente
                 const copyResult = await window.api.copyAssetToLocal(selectedPath, media.id);
                 if (!copyResult.success) {
                     showToast('Errore nella copia del file', 'error');
                     return;
                 }
-                // Apri il modale (crop per immagini, anteprima per video)
                 await openCropModal(copyResult.localPath, media.id, copyResult.fileName);
             } else {
-                // Per video e audio: copia localmente e salva direttamente
                 const copyResult = await window.api.copyAssetToLocal(selectedPath, media.id);
                 if (!copyResult.success) {
                     showToast('Errore nella copia del file', 'error');
@@ -512,10 +640,15 @@ async function initPicker() {
 }
 
 
-// ==========================================
-// MODALE RITAGLIO IMMAGINE
-// ==========================================
+// ============================================================================
+//  IMAGE CROP / VIDEO PREVIEW MODAL
+// ============================================================================
 
+/**
+ * Opens the shared crop/preview modal. For images and logos it initializes
+ * Cropper.js; for videos it simply shows a playable preview since videos
+ * aren't cropped, only confirmed.
+ */
 async function openCropModal(localPath, mediaId, fileName) {
     cropMediaId = mediaId;
     cropLocalFileName = fileName;
@@ -528,8 +661,7 @@ async function openCropModal(localPath, mediaId, fileName) {
     const modalTitle = document.getElementById('crop-modal-title');
 
     if (mediaId === 'video') {
-        // --- MODALITÀ ANTEPRIMA VIDEO ---
-        // Ottieni l'URL dal file locale via check-file-exists
+        // --- VIDEO PREVIEW MODE ---
         const check = await window.api.checkFileExists(localPath);
         if (!check || !check.exists) {
             showToast('Impossibile caricare il video', 'error');
@@ -541,25 +673,22 @@ async function openCropModal(localPath, mediaId, fileName) {
         videoEl.load();
         videoEl.play().catch(() => { });
 
-        // Mostra solo l'area video, nascondi immagine e controlli
         imageArea.classList.add('hidden');
         videoArea.classList.remove('hidden');
         controlsArea.classList.add('hidden');
 
         if (modalTitle) modalTitle.innerText = translations.modal_video_preview || 'Anteprima Video';
-        if (confirmBtn) confirmBtn.innerText = translations.btn_video_confirm || '✔ USA QUESTO VIDEO';
+        if (confirmBtn) confirmBtn.innerText = translations.btn_video_confirm || '\u2714 USA QUESTO VIDEO';
 
     } else {
-        // --- MODALITÀ CROP IMMAGINE ---
-        // Mostra area immagine e controlli, nascondi video
+        // --- IMAGE CROP MODE ---
         imageArea.classList.remove('hidden');
         videoArea.classList.add('hidden');
         controlsArea.classList.remove('hidden');
 
         if (modalTitle) modalTitle.innerText = translations.modal_crop_title || 'Ritaglia e Ridimensiona';
-        if (confirmBtn) confirmBtn.innerText = translations.btn_crop_confirm || '✂ CONFERMA RITAGLIO';
+        if (confirmBtn) confirmBtn.innerText = translations.btn_crop_confirm || '\u2702 CONFERMA RITAGLIO';
 
-        // Ottieni data URL per Cropper.js
         const dataUrl = await window.api.getAssetAsDataUrl(localPath);
         if (!dataUrl) {
             showToast('Impossibile caricare l\'immagine per il ritaglio', 'error');
@@ -569,16 +698,14 @@ async function openCropModal(localPath, mediaId, fileName) {
         const cropSource = document.getElementById('crop-source');
         cropSource.src = dataUrl;
 
-        // Distruggi istanza precedente se esiste
         if (cropperInstance) {
             cropperInstance.destroy();
             cropperInstance = null;
         }
 
-        // Default: rapporto libero per logo, 16:9 per immagini sfondo
+        // Default aspect ratio: free for logos, 16:9 for backgrounds.
         const defaultRatio = mediaId === 'image' ? 16 / 9 : NaN;
 
-        // Resetta i tasti rapporto
         document.querySelectorAll('.crop-ratio-btn').forEach(btn => btn.classList.remove('active'));
         if (mediaId === 'image') {
             document.getElementById('ratio-169').classList.add('active');
@@ -586,7 +713,6 @@ async function openCropModal(localPath, mediaId, fileName) {
             document.getElementById('ratio-free').classList.add('active');
         }
 
-        // Aspetta che l'immagine sia caricata prima di initializzare Cropper
         cropSource.onload = () => {
             cropperInstance = new Cropper(cropSource, {
                 aspectRatio: defaultRatio,
@@ -604,14 +730,15 @@ async function openCropModal(localPath, mediaId, fileName) {
         };
     }
 
-    // Mostra il modale
     cropModal.classList.remove('hidden');
 }
 
+/**
+ * Handles the crop modal's confirm action for both branches (video vs. image).
+ */
 async function confirmCrop() {
     if (cropMediaId === 'video') {
-        // --- CONFERMA VIDEO: salva come LOCAL_ASSET direttamente ---
-        // Il file è già stato copiato, aggiorniamo solo il tema
+        // --- VIDEO CONFIRM: the file was already copied, just link the theme to it ---
         const stopVideo = document.getElementById('crop-video-preview');
         if (stopVideo) { stopVideo.pause(); stopVideo.src = ''; }
 
@@ -629,7 +756,7 @@ async function confirmCrop() {
         return;
     }
 
-    // --- CONFERMA IMMAGINE: usa Cropper.js ---
+    // --- IMAGE CONFIRM: bake the Cropper.js selection into a PNG ---
     if (!cropperInstance) return;
 
     const canvas = cropperInstance.getCroppedCanvas({
@@ -646,27 +773,23 @@ async function confirmCrop() {
 
     const base64data = canvas.toDataURL('image/png');
 
-    // Salva il crop sovrascrivendo il file locale (stesso nome)
+    // Overwrite the local file in place (same file name) with the cropped result.
     const saveResult = await window.api.saveCroppedImage(base64data, cropLocalFileName);
     if (!saveResult.success) {
         showToast('Errore nel salvataggio del ritaglio', 'error');
         return;
     }
 
-    // Aggiorna il tema
     if (!activeTheme.assets) activeTheme.assets = {};
     activeTheme.assets[cropMediaId] = saveResult.localPath;
 
-    // Aggiorna display nome file
     const displayEl = document.querySelector(`#path-${cropMediaId} .file-name`);
     if (displayEl) displayEl.innerText = cropLocalFileName;
 
-    // Chiudi modale e pulisci
     document.getElementById('crop-modal').classList.add('hidden');
     cropperInstance.destroy();
     cropperInstance = null;
 
-    // Aggiorna preview e salva
     await updateThemeMedia();
     await window.api.saveThemes(themes);
     showToast(translations.toast_file_updated || 'Immagine aggiornata', 'success');
@@ -680,7 +803,10 @@ function getDisplayName(filePath) {
 }
 
 
-// Funzione helper per creare le sezioni
+// ============================================================================
+//  GENERIC UI HELPERS
+// ============================================================================
+
 function createSection(title) {
     const div = document.createElement('div');
     div.className = 'control-section';
@@ -691,6 +817,11 @@ function createSection(title) {
     return div;
 }
 
+/**
+ * Switches between the landing view and the theme editor view, and, when
+ * entering the editor, (re)builds the color/media controls and syncs the
+ * preview layers with the active theme's saved colors.
+ */
 async function showView(id) {
     const landing = document.getElementById('landing-view');
     const editor = document.getElementById('editor-view');
@@ -703,23 +834,18 @@ async function showView(id) {
 
         document.getElementById('theme-title-display').innerText = activeTheme.name;
 
-        // 1. Carica prima i file (Sfondo e Logo)
+        // 1. Load media first (background + logo).
         updateThemeMedia();
 
-        // 2. Inizializza i Picker (crea i controlli nel DOM)
+        // 2. Build the picker controls.
         await initPicker();
 
-        // 3. FIX: Caricamento colori salvati
-        // Verifichiamo che COLOR_MAP esista e sia accessibile
+        // 3. Sync the preview layers with the theme's saved colors
+        // (without re-writing them back to the theme object).
         if (typeof COLOR_MAP !== 'undefined') {
-            COLOR_MAP.forEach(target => { // <-- Controlla che 'target' sia scritto qui
-                // Recupera il colore dal tema o usa quello originale di Star Citizen
+            COLOR_MAP.forEach(target => {
                 const savedValue = activeTheme.colors[target.id] || target.original;
-
-                // Converte in Hex per la preview CSS
                 const hexColor = anyToHex(savedValue);
-
-                // Applica il colore ai layer senza sovrascrivere il JSON
                 updateColorPreviewOnly(target.id, hexColor);
             });
         }
@@ -741,22 +867,20 @@ async function loadThemes() {
         const div = document.createElement('div');
         div.className = 'theme-item';
 
-        // Applica classe attiva se il tema corrisponde
         if (activeTheme && activeTheme.name === t.name) {
             div.classList.add('active');
         }
 
-        // --- MODIFICA CHIAVE: Clic su tutta la riga ---
+        // Clicking anywhere on the row selects the theme.
         div.onclick = () => {
             activeTheme = t;
             showView('editor-view');
-            loadThemes(); // Aggiorna graficamente la sidebar per mostrare il nuovo 'active'
+            loadThemes(); // Refresh the sidebar to reflect the new "active" state.
         };
 
         const nameSpan = document.createElement('span');
         nameSpan.innerText = t.name;
         nameSpan.style.flex = "1";
-        // Nota: non serve più l'onclick qui perché "eredita" quello del padre (div)
         div.appendChild(nameSpan);
 
         const delBtn = document.createElement('button');
@@ -768,7 +892,7 @@ async function loadThemes() {
         `;
 
         delBtn.onclick = (e) => {
-            e.stopPropagation(); // Impedisce al clic di attivare anche la selezione del tema (div.onclick)
+            e.stopPropagation(); // Don't trigger the row's own onclick (theme selection).
             deleteTheme(index);
         };
 
@@ -781,25 +905,37 @@ async function deleteTheme(index) {
     indexToDelete = index;
     const themeName = themes[index].name;
 
-    // Mostriamo il modale e iniettiamo il nome
     const modal = document.getElementById('delete-modal');
     document.getElementById('delete-theme-name').innerText = themeName;
     modal.classList.remove('hidden');
 }
 
+/**
+ * App bootstrap. Resolves the language to boot in (config.json > localStorage
+ * > system locale), applies it, wires every event listener, and shows either
+ * the first-run setup page or the main app depending on whether an
+ * app.asar path has already been configured.
+ */
 async function init() {
+    // Fetch the config once up front: both the language resolution below
+    // and the setup/main-app branch at the end need it.
+    const config = await window.api.getConfig();
 
     const systemLang = navigator.language.split('-')[0];
-    const savedLang = localStorage.getItem('preferred-lang') || systemLang;
+    // Priority: durable app config > local cache > browser/OS locale.
+    const savedLang = (config && config.language) || localStorage.getItem('preferred-lang') || systemLang;
 
-    // Supportiamo solo it ed en, altrimenti default en
-    const finalLang = ['it', 'en'].includes(savedLang) ? savedLang : 'en';
+    // Only 'it' and 'en' locale files are guaranteed to exist; anything else
+    // falls back to English. Extend this list once more locales/*.json files
+    // are added for the other options already present in the language selector.
+    const supportate = ['it', 'en', 'fr', 'es', 'de', 'pl', 'pt', 'zh', 'ru'];
+    const finalLang = supportate.includes(savedLang) ? savedLang : 'en';
 
     displayVersion();
     await setLanguage(finalLang);
 
     setupEventListeners();
-    const config = await window.api.getConfig();
+    initUpdateChecker();
 
     if (!config) {
         document.getElementById('setup-page').classList.remove('hidden');
@@ -809,23 +945,27 @@ async function init() {
         document.getElementById('setup-page').classList.add('hidden');
         await loadThemes();
     }
-
-
-
 }
 
 
-// Questa funzione aggiorna SOLO la grafica, senza salvare nulla nel JSON
+// ============================================================================
+//  COLOR APPLICATION HELPERS
+// ============================================================================
+
+/**
+ * Updates ONLY the live preview (mock UI layers) for a given color — never
+ * writes to the theme object. Used both while dragging the color picker and
+ * when re-syncing the preview to a saved theme on open.
+ */
 function updateColorPreviewOnly(targetId, hex) {
-    // Gestione Sfondo Pagina (Layer Blur)
+    // Page-background layer (blur gradient).
     if (targetId === "--sol-c-game-page-background") {
         const blurLayer = document.querySelector('.layer-blur');
         if (blurLayer) {
-            // Convertiamo l'hex in RGB per poter gestire le opacità (0.9, 0.4, etc)
             const rgb = hexToRgb(hex);
             const r = rgb.r, g = rgb.g, b = rgb.b;
 
-            // Ricostruiamo esattamente il tuo gradiente originale con i nuovi valori
+            // Reconstruct the same gradient shape as the original CSS, with the new color.
             blurLayer.style.background = `linear-gradient(to top, 
                 rgba(${r}, ${g}, ${b}, 1.0) 0%, 
                 rgba(${r}, ${g}, ${b}, 0.9) 20%, 
@@ -834,7 +974,7 @@ function updateColorPreviewOnly(targetId, hex) {
             )`;
         }
 
-        // Se hai ancora il vecchio layer sfondo-utente, aggiorna anche quello come fallback
+        // Legacy background layer fallback, if still present.
         const bgLayer = document.getElementById('sfondo-utente');
         if (bgLayer) {
             bgLayer.style.backgroundColor = hex;
@@ -842,27 +982,34 @@ function updateColorPreviewOnly(targetId, hex) {
         }
     }
 
-    // Gestione altri Layer UI
+    // Any other masked UI layer bound in LAYER_BINDINGS.
     if (LAYER_BINDINGS[targetId]) {
         applyColorToLayer(targetId, hex);
     }
 }
 
+/**
+ * Persists a color change on the active theme object (converting to the
+ * RGB-space storage format for `-rgb` / background targets) and refreshes
+ * the live preview.
+ */
 function updateColorLogic(targetId, hex) {
     const isRgbTarget = targetId.endsWith('-rgb') || targetId === "--sol-c-game-page-background";
 
-    // Salvataggio effettivo nel tema attivo
     if (isRgbTarget) {
         activeTheme.colors[targetId] = hexToLauncherRgb(hex);
     } else {
         activeTheme.colors[targetId] = hex;
     }
 
-    // Aggiornamento grafico immediato
     updateColorPreviewOnly(targetId, hex);
 }
 
-
+/**
+ * Refreshes the background (video takes priority over a static image) and
+ * logo preview elements from the active theme's saved asset paths, falling
+ * back to the bundled masks if nothing is set yet.
+ */
 async function updateThemeMedia() {
     if (!activeTheme) return;
 
@@ -870,8 +1017,7 @@ async function updateThemeMedia() {
     const sfondoVid = document.getElementById('sfondo-video');
     const logoImg = document.getElementById('logo');
 
-    // --- 1. GESTIONE SFONDO (VIDEO O IMMAGINE) ---
-    // Diamo priorità al video, se non c'è cerchiamo l'immagine, se no fallback
+    // --- 1. BACKGROUND (VIDEO OR IMAGE) ---
     const assetPath = activeTheme.assets?.video || activeTheme.assets?.image || "";
     const fallbackSfondo = "MASK:sc_bg_fallback_serap.jpg";
     const pathRequest = (assetPath.trim() !== "") ? assetPath : fallbackSfondo;
@@ -891,7 +1037,7 @@ async function updateThemeMedia() {
                 sfondoVid.src = safeUrlSfondo;
                 sfondoVid.style.display = "block";
                 sfondoVid.load();
-                sfondoVid.play().catch(e => console.warn("Autoplay sfondo fallito:", e));
+                sfondoVid.play().catch(e => console.warn("Background autoplay failed:", e));
             }
         } else {
             if (sfondoVid) {
@@ -906,7 +1052,7 @@ async function updateThemeMedia() {
         }
     }
 
-    // --- 2. GESTIONE LOGO (SEMPRE IMMAGINE) ---
+    // --- 2. LOGO (ALWAYS AN IMAGE) ---
     const logoPath = activeTheme.assets?.logo || "";
     const fallbackLogo = "MASK:sc-game-logo-wide.svg";
     const logoRequest = (logoPath.trim() !== "") ? logoPath : fallbackLogo;
@@ -915,23 +1061,26 @@ async function updateThemeMedia() {
 
     if (logoImg) {
         if (resLogo && resLogo.exists) {
-            // Se il logo esiste (sia esso personalizzato o fallback)
             logoImg.src = `${resLogo.url.replace(/\\/g, '/')}?t=${new Date().getTime()}`;
             logoImg.style.display = "block";
         } else {
-            // Se per assurdo nemmeno il fallback esiste, carichiamo la stringa fissa
+            // Last-resort fallback if even the bundled mask can't be found.
             logoImg.src = "assets/mask/sc-game-logo-wide.svg";
         }
     }
 }
 
+/**
+ * Applies a flat color to a masked PNG layer by swapping its `src` for a
+ * 1x1 transparent GIF and using the original image as a CSS mask instead —
+ * this lets a single grayscale PNG act as a recolorable stencil.
+ */
 function applyColorToLayer(targetId, hex) {
     const layerId = LAYER_BINDINGS[targetId];
     if (!layerId) return;
     const el = document.getElementById(layerId);
     if (!el) return;
 
-    // Recuperiamo il path dell'immagine originale se non lo abbiamo salvato
     let maskPath = el.getAttribute('data-mask-path');
     if (!maskPath && el.src && !el.src.startsWith('data:')) {
         maskPath = el.src;
@@ -940,11 +1089,10 @@ function applyColorToLayer(targetId, hex) {
 
     if (maskPath) {
         el.style.backgroundColor = hex;
-        // Riapplichiamo il path come maschera
         el.style.webkitMaskImage = `url("${maskPath}")`;
         el.style.maskImage = `url("${maskPath}")`;
 
-        // Forza il layer a diventare un contenitore per il colore
+        // Force the element into a plain color container by clearing its visible image.
         el.src = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
     }
 }
@@ -960,9 +1108,9 @@ function hexToRgb(hex) {
 
 function rgbStringToHex(rgbStr) {
     if (!rgbStr || typeof rgbStr !== 'string') return "#000000";
-    // Divide la stringa "6 17 25" in un array [6, 17, 25]
+    // Splits "6 17 25" into [6, 17, 25].
     const parts = rgbStr.split(' ').map(Number);
-    if (parts.length !== 3) return rgbStr; // Ritorna l'originale se è già HEX
+    if (parts.length !== 3) return rgbStr; // Already a hex string — return as-is.
 
     const toHex = (c) => {
         const hex = c.toString(16);
@@ -991,7 +1139,6 @@ function hexToLauncherRgb(hex) {
 function showToast(message, type = 'info') {
     let container = document.getElementById('toast-container');
 
-    // Se per caso il contenitore non esiste, lo creiamo al volo
     if (!container) {
         container = document.createElement('div');
         container.id = 'toast-container';
@@ -1002,7 +1149,7 @@ function showToast(message, type = 'info') {
     const toast = document.createElement('div');
     toast.className = `toast ${type}`;
 
-    const icon = type === 'error' ? '⚠️' : (type === 'success' ? '✅' : 'ℹ️');
+    const icon = type === 'error' ? '\u26a0\ufe0f' : (type === 'success' ? '\u2705' : '\u2139\ufe0f');
 
     toast.innerHTML = `
         <div style="font-size: 1.2rem;">${icon}</div>
@@ -1011,7 +1158,6 @@ function showToast(message, type = 'info') {
 
     container.appendChild(toast);
 
-    // Gestione rimozione con animazione
     setTimeout(() => {
         toast.style.animation = 'fadeOut 0.5s ease-in forwards';
         toast.addEventListener('animationend', () => toast.remove());
@@ -1020,12 +1166,20 @@ function showToast(message, type = 'info') {
 
 function getFileName(path) {
     if (!path || path === "Nessun file selezionato") return path;
-    // Rimuove il prefisso PREFAB: se presente per la visualizzazione
     const cleanPath = path.replace(/^PREFAB:/i, '');
-    // Estrae tutto ciò che sta dopo l'ultimo slash o backslash
     return cleanPath.split(/[\\/]/).pop();
 }
 
+
+// ============================================================================
+//  EVENT LISTENERS
+// ============================================================================
+
+/**
+ * @deprecated Superseded by `setupEventListeners()` below (which adds the
+ * "Wipe Data" flow and localized status strings). Kept only for reference —
+ * not called anywhere in this file. Safe to delete once confirmed unused.
+ */
 function setupEventListenersold() {
 
     const closeProgressBtn = document.getElementById('close-progress-btn');
@@ -1035,7 +1189,6 @@ function setupEventListenersold() {
         };
     }
 
-    // Bottone Nuovo Tema
     const newThemeBtn = document.getElementById('new-theme-btn');
     if (newThemeBtn) {
         newThemeBtn.onclick = () => {
@@ -1044,20 +1197,15 @@ function setupEventListenersold() {
             const modalSubmitBtn = document.getElementById('modal-submit-btn');
 
             if (modal && nameInput) {
-                // --- RESET TOTALE ---
                 nameInput.value = "";
-
-
                 nameInput.style.border = "";
                 nameInput.style.borderColor = "";
                 nameInput.style.boxShadow = "";
 
-                // Resettiamo anche il pulsante se era stato disabilitato
                 if (modalSubmitBtn) {
                     modalSubmitBtn.disabled = false;
                     modalSubmitBtn.style.opacity = "1";
                 }
-                // ---------------------
 
                 modal.classList.remove('hidden');
                 nameInput.focus();
@@ -1065,7 +1213,6 @@ function setupEventListenersold() {
         };
     }
 
-    // Gestione chiusura modale nome (se hai un tasto annulla nel modale)
     const cancelNameBtn = document.getElementById('modal-cancel-btn');
     if (cancelNameBtn) {
         cancelNameBtn.onclick = () => {
@@ -1073,28 +1220,21 @@ function setupEventListenersold() {
         };
     }
 
-    // Conferma creazione Tema con controllo duplicati
     const modalSubmitBtn = document.getElementById('modal-submit-btn');
     if (modalSubmitBtn) {
         modalSubmitBtn.onclick = async () => {
             const nameInput = document.getElementById('modal-name-input');
             const name = nameInput.value.trim();
 
-            // 1. Verifica se il nome è vuoto
             if (!name) {
                 nameInput.style.border = "1px solid red";
                 return;
             }
 
-            // 2. VERIFICA DUPLICATI (Case Insensitive)
-            // themes è la tua variabile globale dichiarata in alto
             const isDuplicate = themes.some(t => t.name.toLowerCase() === name.toLowerCase());
 
             if (isDuplicate) {
-                // 1. Prendi la stringa tradotta dal JSON (es: "Il nome \"{{name}}\" è già in uso!")
                 let msg = translations.toast_duplicate || `Il nome "${name}" è già in uso!`;
-
-                // 2. Sostituisci il segnaposto {{name}} con il nome reale
                 msg = msg.replace('{{name}}', name);
 
                 showToast(msg, 'error');
@@ -1103,7 +1243,6 @@ function setupEventListenersold() {
                 return;
             }
 
-            console.log("Creazione nuovo tema unico:", name);
             let defaultColors = {};
 
             try {
@@ -1113,7 +1252,7 @@ function setupEventListenersold() {
                         defaultColors[r.id] = r.old_color;
                     });
                 } else {
-                    throw new Error("TargetConfig non valido");
+                    throw new Error("Invalid targetConfig");
                 }
             } catch (error) {
                 COLOR_MAP.forEach(item => {
@@ -1121,7 +1260,6 @@ function setupEventListenersold() {
                 });
             }
 
-            // Creazione dell'oggetto tema
             activeTheme = {
                 name: name,
                 colors: defaultColors,
@@ -1132,25 +1270,20 @@ function setupEventListenersold() {
                 }
             };
 
-            // Aggiornamento liste e salvataggio
             themes.push(activeTheme);
             await window.api.saveThemes(themes);
 
-            // Reset interfaccia
-            nameInput.style.border = ""; // Rimuove eventuali bordi rossi
+            nameInput.style.border = "";
             await loadThemes();
 
-            // Chiudi modale e vai all'editor
             document.getElementById('name-modal').classList.add('hidden');
             showView('editor-view');
 
-            // --- MIGLIORIA: Scroll automatico verso il nuovo tema ---
             const list = document.getElementById('theme-list');
             list.scrollTop = list.scrollHeight;
         };
     }
 
-    // Bottone Applica
     const applyBtn = document.getElementById('apply-btn');
     if (applyBtn) {
         applyBtn.onclick = async () => {
@@ -1158,32 +1291,26 @@ function setupEventListenersold() {
             if (!config || !config.asarPath) {
                 return alert("Configura il percorso nelle impostazioni.");
             }
-            // Invece di confirm(), mostriamo il nostro modale HTML
             document.getElementById('confirm-modal').classList.remove('hidden');
         };
     }
 
-    // bottone di conferma nel modale di conferma
     const confirmApplyBtn = document.getElementById('confirm-apply-btn');
     if (confirmApplyBtn) {
         confirmApplyBtn.onclick = async () => {
-            // Chiudiamo il modale di conferma
             document.getElementById('confirm-modal').classList.add('hidden');
 
-            // Mostriamo subito il modale della progress bar
             const progressOverlay = document.getElementById('progress-overlay');
             progressOverlay.classList.remove('hidden');
             document.getElementById('progress-status').innerText = "Inizializzazione...";
             document.getElementById('progress-fill').style.width = "0%";
 
-            // Chiamiamo il backend
             const config = await window.api.getConfig();
             const result = await window.api.applyTheme({
                 theme: activeTheme,
                 asarPath: config.asarPath
             });
 
-            // Se fallisce subito (es. errore asincrono immediato)
             if (!result.success) {
                 document.getElementById('progress-status').innerText = "Errore: " + result.error;
                 document.getElementById('progress-status').style.color = "#ff4444";
@@ -1192,7 +1319,6 @@ function setupEventListenersold() {
         };
     }
 
-    // Bottone Salvataggio
     const saveBtn = document.getElementById('save-btn');
     if (saveBtn) {
         saveBtn.onclick = async () => {
@@ -1204,24 +1330,21 @@ function setupEventListenersold() {
                     const success = await window.api.saveThemes(themes);
 
                     if (success) {
-                        // Usa la chiave dal JSON, con un fallback in italiano se la traduzione manca
                         const msgSuccess = translations.toast_save_success || "Progetto salvato con successo!";
                         showToast(msgSuccess, "success");
                     } else {
-                        // Usa una chiave per l'errore (aggiungila al JSON se non c'è)
                         const msgError = translations.toast_save_error || "Errore durante il salvataggio!";
                         showToast(msgError, "error");
                     }
                 }
             } catch (err) {
-                console.error("Errore salvataggio:", err);
+                console.error("Save error:", err);
                 const msgSystemError = translations.toast_system_error || "Errore di sistema nel salvataggio";
                 showToast(msgSystemError, "error");
             }
         };
     }
 
-    // Bottone Setup iniziale
     const selectBtn = document.getElementById('select-btn');
     if (selectBtn) {
         selectBtn.onclick = async () => {
@@ -1232,28 +1355,22 @@ function setupEventListenersold() {
         };
     }
 
-
-    // Collega il tasto di chiusura una volta sola all'avvio
     const finalBtn = document.getElementById('close-progress-final-btn');
     if (finalBtn) {
         finalBtn.onclick = () => {
             document.getElementById('progress-overlay').classList.add('hidden');
-            // Opzionale: riporta il titolo allo stato originale per la prossima volta
             document.getElementById('progress-status').innerText = "Installazione";
         };
     }
 
-    // --- GESTIONE CAMBIO LINGUA ---
     const langSwitch = document.getElementById('lang-switch');
     if (langSwitch) {
         langSwitch.onchange = (e) => {
             const selectedLang = e.target.value;
-            console.log("Cambio lingua in corso...", selectedLang);
+            console.log("Switching language...", selectedLang);
             setLanguage(selectedLang);
         };
     }
-
-
 
     const settingsBtn = document.getElementById('settings-btn');
     const settingsModal = document.getElementById('settings-modal');
@@ -1265,7 +1382,7 @@ function setupEventListenersold() {
             const config = await window.api.getConfig();
             if (config && config.asarPath) {
                 currentPathDisplay.innerText = config.asarPath;
-                currentPathDisplay.title = config.asarPath; // Tooltip per il percorso completo
+                currentPathDisplay.title = config.asarPath;
             }
             settingsModal.classList.remove('hidden');
         };
@@ -1273,7 +1390,7 @@ function setupEventListenersold() {
 
     if (changePathBtn) {
         changePathBtn.onclick = async () => {
-            const config = await window.api.selectAsar(); // Riutilizziamo la funzione di selezione
+            const config = await window.api.selectAsar();
             if (config && config.asarPath) {
                 currentPathDisplay.innerText = config.asarPath;
                 showToast(translations.toast_path_updated || "Percorso aggiornato!", "success");
@@ -1281,12 +1398,6 @@ function setupEventListenersold() {
         };
     }
 
-
-
-
-
-
-    // open link per gitub
     const sidebarLogo = document.querySelector('.logo-container img');
     const centralLogo = document.querySelector('.community-logo');
 
@@ -1294,29 +1405,25 @@ function setupEventListenersold() {
         const electronApi = window.api;
 
         if (electronApi && electronApi.openExternal) {
-            console.log("Esecuzione apertura link nel browser di sistema...");
+            console.log("Opening link in the system browser...");
             electronApi.openExternal("https://github.com/Passluk00/StarModLauncher-App");
-
         } else {
-            console.error("API non trovata. Il link verrà aperto come fallback.");
+            console.error("API not found. Falling back to window.open.");
             window.open("https://github.com/Passluk00/StarModLauncher-App", "_blank");
         }
     };
 
     if (sidebarLogo) {
-
         sidebarLogo.onclick = null;
-        sidebarLogo.style.cursor = "pointer"; // Rende il cursore a manina
+        sidebarLogo.style.cursor = "pointer";
         sidebarLogo.onclick = openGithub;
     }
 
     if (centralLogo) {
-        centralLogo.style.cursor = "pointer"; // Rende il cursore a manina
+        centralLogo.style.cursor = "pointer";
         centralLogo.onclick = openGithub;
     }
 
-
-    // Tasto ANNULLA
     const cancelDeleteBtn = document.getElementById('cancel-delete-btn');
     if (cancelDeleteBtn) {
         cancelDeleteBtn.addEventListener('click', () => {
@@ -1326,44 +1433,42 @@ function setupEventListenersold() {
         });
     }
 
-    // Tasto CONFERMA ELIMINAZIONE
     const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
     if (confirmDeleteBtn) {
         confirmDeleteBtn.addEventListener('click', async () => {
             if (indexToDelete !== null) {
                 const themeToDelete = themes[indexToDelete];
 
-                // Se il tema eliminato è quello attivo, torniamo alla landing
                 if (activeTheme && activeTheme.name === themeToDelete.name) {
                     showView('landing-view');
                     activeTheme = null;
                 }
 
-                // Rimuoviamo il tema dall'array
                 themes.splice(indexToDelete, 1);
 
                 try {
-                    // Salviamo le modifiche tramite API
                     await window.api.saveThemes(themes);
-                    // Ricarichiamo la lista nella UI
                     await loadThemes();
 
                     showToast(translations.toast_theme_deleted || "Tema eliminato con successo", "info");
                 } catch (err) {
-                    console.error("Errore durante l'eliminazione:", err);
+                    console.error("Delete error:", err);
                     showToast("Errore durante l'eliminazione", "error");
                 }
 
-                // Chiudi modale e resetta l'indice
                 const modal = document.getElementById('delete-modal');
                 if (modal) modal.classList.add('hidden');
                 indexToDelete = null;
             }
         });
     }
-
 }
 
+/**
+ * Wires up every interactive element in the UI: theme CRUD, settings,
+ * apply/save actions, language switch, wipe-data flow, crop modal controls,
+ * and external GitHub links.
+ */
 function setupEventListeners() {
 
     const closeProgressBtn = document.getElementById('close-progress-btn');
@@ -1373,7 +1478,7 @@ function setupEventListeners() {
         };
     }
 
-    // Bottone Nuovo Tema
+    // "New theme" button.
     const newThemeBtn = document.getElementById('new-theme-btn');
     if (newThemeBtn) {
         newThemeBtn.onclick = () => {
@@ -1398,7 +1503,7 @@ function setupEventListeners() {
         };
     }
 
-    // Gestione chiusura modale nome
+    // Close the "new theme" name modal.
     const cancelNameBtn = document.getElementById('modal-cancel-btn');
     if (cancelNameBtn) {
         cancelNameBtn.onclick = () => {
@@ -1406,7 +1511,7 @@ function setupEventListeners() {
         };
     }
 
-    // Conferma creazione Tema
+    // Confirm theme creation, with duplicate-name validation.
     const modalSubmitBtn = document.getElementById('modal-submit-btn');
     if (modalSubmitBtn) {
         modalSubmitBtn.onclick = async () => {
@@ -1437,7 +1542,7 @@ function setupEventListeners() {
                         defaultColors[r.id] = r.old_color;
                     });
                 } else {
-                    throw new Error("TargetConfig non valido");
+                    throw new Error("Invalid targetConfig");
                 }
             } catch (error) {
                 COLOR_MAP.forEach(item => {
@@ -1463,7 +1568,7 @@ function setupEventListeners() {
         };
     }
 
-    // --- GESTIONE WIPE DATA (RESET TOTALE) ---
+    // --- WIPE DATA (FULL RESET) FLOW ---
     const wipeBtn = document.getElementById('wipe-data-btn');
     const confirmWipeModal = document.getElementById('confirm-wipe-modal');
     const cancelWipe = document.getElementById('cancel-wipe');
@@ -1472,19 +1577,17 @@ function setupEventListeners() {
 
     if (wipeBtn) {
         wipeBtn.onclick = () => {
-            console.log("Apertura modale Wipe..."); // Debug per vedere se clicca
+            console.log("Opening the wipe confirmation modal...");
 
-            // 1. Chiudi i settings
             if (settingsModal) {
                 settingsModal.classList.add('hidden');
             }
 
-            // 2. Apri il modale di conferma wipe
             if (confirmWipeModal) {
                 confirmWipeModal.classList.remove('hidden');
-                console.warn("Modale Wipe aperto:", confirmWipeModal); // Debug per verificare che il modale venga trovato
+                console.warn("Wipe modal opened:", confirmWipeModal);
             } else {
-                console.error("Errore: Il modale 'confirm-wipe-modal' non è stato trovato nell'HTML!");
+                console.error("Error: the 'confirm-wipe-modal' element was not found in the HTML!");
             }
         };
     }
@@ -1515,7 +1618,7 @@ function setupEventListeners() {
         };
     }
 
-    // Bottone Applica
+    // "Apply theme" button.
     const applyBtn = document.getElementById('apply-btn');
     if (applyBtn) {
         applyBtn.onclick = async () => {
@@ -1527,7 +1630,7 @@ function setupEventListeners() {
         };
     }
 
-    // Conferma Applica
+    // Confirm applying the theme.
     const confirmApplyBtn = document.getElementById('confirm-apply-btn');
     if (confirmApplyBtn) {
         confirmApplyBtn.onclick = async () => {
@@ -1551,7 +1654,7 @@ function setupEventListeners() {
         };
     }
 
-    // Bottone Salvataggio
+    // "Save project" button.
     const saveBtn = document.getElementById('save-btn');
     if (saveBtn) {
         saveBtn.onclick = async () => {
@@ -1567,12 +1670,12 @@ function setupEventListeners() {
                     }
                 }
             } catch (err) {
-                console.error("Errore salvataggio:", err);
+                console.error("Save error:", err);
             }
         };
     }
 
-    // Bottone Setup iniziale
+    // First-run "configure path" button.
     const selectBtn = document.getElementById('select-btn');
     if (selectBtn) {
         selectBtn.onclick = async () => {
@@ -1588,7 +1691,7 @@ function setupEventListeners() {
         };
     }
 
-    // --- GESTIONE CAMBIO LINGUA ---
+    // --- LANGUAGE SWITCH ---
     const langSwitch = document.getElementById('lang-switch');
     if (langSwitch) {
         langSwitch.onchange = (e) => {
@@ -1621,7 +1724,7 @@ function setupEventListeners() {
         };
     }
 
-    // Github Links
+    // GitHub links.
     const sidebarLogo = document.querySelector('.logo-container img');
     const centralLogo = document.querySelector('.community-logo');
 
@@ -1643,7 +1746,7 @@ function setupEventListeners() {
         centralLogo.onclick = openGithub;
     }
 
-    // Eliminazione Tema
+    // Theme deletion.
     const cancelDeleteBtn = document.getElementById('cancel-delete-btn');
     if (cancelDeleteBtn) {
         cancelDeleteBtn.addEventListener('click', () => {
@@ -1680,13 +1783,11 @@ function setupEventListeners() {
     // CROP MODAL EVENT LISTENERS
     // ==========================================
 
-    // Conferma ritaglio
     const cropConfirmBtn = document.getElementById('crop-confirm-btn');
     if (cropConfirmBtn) {
         cropConfirmBtn.onclick = confirmCrop;
     }
 
-    // Annulla ritaglio
     const cropCancelBtn = document.getElementById('crop-cancel-btn');
     if (cropCancelBtn) {
         cropCancelBtn.onclick = () => {
@@ -1694,14 +1795,13 @@ function setupEventListeners() {
                 cropperInstance.destroy();
                 cropperInstance = null;
             }
-            // Stoppa il video se in modalità video
             const videoEl = document.getElementById('crop-video-preview');
             if (videoEl) { videoEl.pause(); videoEl.src = ''; }
             document.getElementById('crop-modal').classList.add('hidden');
         };
     }
 
-    // Tasti rapporto aspetto
+    // Aspect-ratio buttons.
     document.querySelectorAll('.crop-ratio-btn').forEach(btn => {
         btn.onclick = () => {
             if (!cropperInstance) return;
@@ -1712,19 +1812,19 @@ function setupEventListeners() {
         };
     });
 
-    // Tasti zoom
+    // Zoom buttons.
     const zoomIn = document.getElementById('crop-zoom-in');
     const zoomOut = document.getElementById('crop-zoom-out');
     if (zoomIn) zoomIn.onclick = () => cropperInstance && cropperInstance.zoom(0.1);
     if (zoomOut) zoomOut.onclick = () => cropperInstance && cropperInstance.zoom(-0.1);
 
-    // Tasti rotazione
+    // Rotation buttons.
     const rotLeft = document.getElementById('crop-rotate-left');
     const rotRight = document.getElementById('crop-rotate-right');
     if (rotLeft) rotLeft.onclick = () => cropperInstance && cropperInstance.rotate(-90);
     if (rotRight) rotRight.onclick = () => cropperInstance && cropperInstance.rotate(90);
 
-    // Tasto flip orizzontale
+    // Horizontal flip button.
     const flipH = document.getElementById('crop-flip-h');
     if (flipH) {
         flipH.onclick = () => {
@@ -1733,10 +1833,7 @@ function setupEventListeners() {
             cropperInstance.scaleX(data.scaleX === -1 ? 1 : -1);
         };
     }
-
-
 }
-
 
 
 window.onload = init;
