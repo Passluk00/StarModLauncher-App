@@ -32,6 +32,7 @@
   "toast_save_error": "Erro durante o salvamento!",
   "toast_system_error": "Erro de sistema ao salvar",
   "toast_missing_files": "Alguns arquivos do tema estão faltando",
+  "toast_theme_deleted": "Tema excluído com sucesso",
   "no_file_selected": "Nenhum arquivo selecionado",
   "btn_select_file": "Selecionar Arquivo",
   "settings_title": "Configurações",
@@ -98,5 +99,8 @@
   "toast_asset_copied": "Recurso copiado localmente",
   "modal_video_preview": "Visualização de Vídeo",
   "btn_video_confirm": "✔ USAR ESTE VÍDEO",
-  "crop_video_hint": "Pré-visualização do vídeo selecionado. Pressione Confirmar para usar."
+  "crop_video_hint": "Pré-visualização do vídeo selecionado. Pressione Confirmar para usar.",
+  "update_title": "Nova atualização!",
+  "update_description": "Uma nova versão do StarModLauncher está disponível.",
+  "btn_update_download": "Baixar atualização"
 }

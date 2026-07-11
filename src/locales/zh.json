@@ -29,6 +29,7 @@
   "btn_delete": "删除",
   "toast_duplicate": "名称 \"{{name}}\" 已被占用！",
   "toast_save_success": "项目保存成功！",
+  "toast_theme_deleted": "主题已成功删除",
   "toast_save_error": "保存时出错！",
   "toast_system_error": "保存时发生系统错误",
   "toast_missing_files": "部分主题文件缺失",
@@ -98,5 +99,8 @@
   "toast_asset_copied": "资源已复制到本地",
   "modal_video_preview": "视频预览",
   "btn_video_confirm": "✔ 使用此视频",
-  "crop_video_hint": "所选视频预览。点击确认以使用。"
+  "crop_video_hint": "所选视频预览。点击确认以使用。",
+  "update_title": "全新更新！",
+  "update_description": "StarModLauncher 有新版本可用。",
+  "btn_update_download": "下载更新"
 }

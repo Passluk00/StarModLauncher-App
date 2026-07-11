@@ -29,6 +29,7 @@
   "btn_delete": "DELETE",
   "toast_duplicate": "The name \"{{name}}\" is already in use!",
   "toast_save_success": "Project saved successfully!",
+  "toast_theme_deleted": "Theme successfully deleted",
   "toast_save_error": "Error during saving!",
   "toast_system_error": "System error while saving",
   "toast_missing_files": "Some theme files are missing",
@@ -98,5 +99,8 @@
   "toast_asset_copied": "Asset copied locally",
   "modal_video_preview": "Video Preview",
   "btn_video_confirm": "✔ USE THIS VIDEO",
-  "crop_video_hint": "Preview of the selected video. Press Confirm to use it."
+  "crop_video_hint": "Preview of the selected video. Press Confirm to use it.",
+  "update_title": "New Update!",
+  "update_description": "È disponibile una nuova versione di StarModLauncher.",
+  "btn_update_download":"Download Update"
 }

@@ -1,5 +1,7 @@
 # --- Sensible (Personal Data & Config) ---
 config.json
+main_old.js
+render_old.js
 # targets.json
 
 # --- Electron & Node ---

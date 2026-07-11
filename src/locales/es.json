@@ -28,6 +28,7 @@
   "modal_delete_warning": "Esta acción no es reversible.",
   "btn_delete": "ELIMINAR",
   "toast_duplicate": "¡El nombre \"{{name}}\" ya está en uso!",
+  "toast_theme_deleted": "Tema eliminado con éxito",
   "toast_save_success": "¡Proyecto guardado con éxito!",
   "toast_save_error": "¡Error durante el guardado!",
   "toast_system_error": "Error de sistema al guardar",
@@ -98,5 +99,8 @@
   "toast_asset_copied": "Asset copiado localmente",
   "modal_video_preview": "Vista Previa de Vídeo",
   "btn_video_confirm": "✔ USAR ESTE VÍDEO",
-  "crop_video_hint": "Vista previa del vídeo seleccionado. Pulsa Confirmar para usarlo."
+  "crop_video_hint": "Vista previa del vídeo seleccionado. Pulsa Confirmar para usarlo.",
+  "update_title": "¡Nueva actualización!",
+  "update_description": "Hay una nueva versión de StarModLauncher disponible.",
+  "btn_update_download": "Descargar actualización"
 }

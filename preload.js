@@ -18,5 +18,10 @@ contextBridge.exposeInMainWorld('api', {
     copyAssetToLocal: (sourcePath, assetType) => ipcRenderer.invoke('copy-asset-to-local', { sourcePath, assetType }),
     getAssetAsDataUrl: (filePath) => ipcRenderer.invoke('get-asset-as-dataurl', filePath),
     saveCroppedImage: (base64data, fileName) => ipcRenderer.invoke('save-cropped-image', { base64data, fileName }),
+
+    // --- Automatic update system ---
+    onUpdateAvailable: (callback) => ipcRenderer.on('update-available', (event, data) => callback(data)),
+    onUpdateDownloadProgress: (callback) => ipcRenderer.on('update-download-progress', (event, data) => callback(data)),
+    downloadUpdate: (url) => ipcRenderer.invoke('download-update', url),
 });
 

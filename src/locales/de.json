@@ -30,6 +30,7 @@
   "toast_duplicate": "Der Name \"{{name}}\" wird bereits verwendet!",
   "toast_save_success": "Projekt erfolgreich gespeichert!",
   "toast_save_error": "Fehler beim Speichern!",
+  "toast_theme_deleted": "Thema erfolgreich gelöscht",
   "toast_system_error": "Systemfehler beim Speichern",
   "toast_missing_files": "Einige Theme-Dateien fehlen",
   "no_file_selected": "Keine Datei ausgewählt",
@@ -98,5 +99,8 @@
   "toast_asset_copied": "Asset lokal kopiert",
   "modal_video_preview": "Video-Vorschau",
   "btn_video_confirm": "✔ DIESES VIDEO VERWENDEN",
-  "crop_video_hint": "Vorschau des gewählten Videos. Bestätigen drücken, um es zu verwenden."
+  "crop_video_hint": "Vorschau des gewählten Videos. Bestätigen drücken, um es zu verwenden.",
+  "update_title": "Neues Update!",
+  "update_description": "Eine neue Version von StarModLauncher ist verfügbar.",
+  "btn_update_download": "Update herunterladen"
 }
