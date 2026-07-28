@@ -606,6 +606,13 @@ ipcMain.handle('apply-theme', async (event, { theme, asarPath }) => {
             }
         }
 
+        if (fs.existsSync(unpackedSource) && !fs.existsSync(unpackedBackup)) {
+            console.log("Creating native modules backup (.unpacked)...");
+            await fs.copy(unpackedSource, unpackedBackup);
+        } else if (fs.existsSync(unpackedBackup)) {
+            console.log("Native modules backup (.unpacked) already exists.");
+        }
+
         console.log("Backup present");
 
         // --- 2. CLEANUP & PREPARATION ---
@@ -697,24 +704,42 @@ ipcMain.handle('apply-theme', async (event, { theme, asarPath }) => {
         event.sender.send('download-progress', { percent: 70, i18nKey: "progress_patching" });
         const jsFolder = path.join(internalAppPath, 'static', 'js');
         const jsFolderLoader = path.join(extractDir, 'app', 'loader', 'static', 'js');
+        const jsFolderGuide = path.join(extractDir, 'app', 'guide-system', 'static', 'js');
+        const jsFolderOverlay = path.join(extractDir, 'app', 'overlay', 'static', 'js');
+
 
         const jsFolderExist = fs.existsSync(jsFolder);
         const jsFolderLoaderExist = fs.existsSync(jsFolderLoader);
+        const jsFolderGuideExist = fs.existsSync(jsFolderGuide);
+        const jsFodlerOverlayExist = fs.existsSync(jsFolderOverlay);
+
 
         if (!jsFolderExist) console.error("Launcher folder does not exist:", jsFolder);
         if (!jsFolderLoaderExist) console.error("Loader folder does not exist:", jsFolderLoader);
+        if (!jsFolderGuideExist) console.error("Guide folder does not exist:", jsFolderGuide);
+        if (!jsFodlerOverlayExist) console.error("Overlay folder does not exist:", jsFolderOverlay);
 
-        if (jsFolderExist && jsFolderLoaderExist) {
+
+
+        if (jsFolderExist && jsFolderLoaderExist && jsFolderGuideExist && jsFodlerOverlayExist) {
 
             // --- launcher bundle file ---
             const files = await fs.readdir(jsFolder);
-            const mainJsFile = files.find(f => f.startsWith('main.') && f.endsWith('.js'));
+            const mainJsFile = files.find(f => f.startsWith('index.') && f.endsWith('.js'));
 
             // --- loader bundle file ---
             const fileLoader = await fs.readdir(jsFolderLoader);
-            const mainJsFileLoader = fileLoader.find(f => f.startsWith('main.') && f.endsWith('.js'));
+            const mainJsFileLoader = fileLoader.find(f => f.startsWith('index.') && f.endsWith('.js'));
 
-            if (mainJsFile && mainJsFileLoader) {
+            // --- guide bundle file ---
+            const fileGuide = await fs.readdir(jsFolderGuide);
+            const mainJsFileGuide = fileGuide.find(f => f.startsWith('index.') && f.endsWith('.js'));
+
+            // --- overlay bundle file ---
+            const fileOverlay = await fs.readdir(jsFolderOverlay);
+            const mainJsFileOverlay = fileOverlay.find(f => f.startsWith('index.') && f.endsWith('.js'));
+
+            if (mainJsFile && mainJsFileLoader && mainJsFileGuide && mainJsFileOverlay) {
 
                 // ===== LAUNCHER: colors =====
                 console.log("Starting launcher color patch");
@@ -726,50 +751,135 @@ ipcMain.handle('apply-theme', async (event, { theme, asarPath }) => {
                 // We search for the exact string "<id>:<originalValue>" instead
                 // of the bare value, so a hex/rgb string used for something
                 // unrelated elsewhere in the bundle is never touched by mistake.
+
                 COLOR_MAP.forEach(c => {
                     const userValue = theme.colors[c.id];
 
                     if (userValue) {
-                        const exactSearchString = `${c.id}:${c.original}`;
-                        const exactReplaceString = `${c.id}:${userValue}`;
+                        // Prepariamo i pezzi per la RegEx gestendo eventuali caratteri speciali
+                        const escapedId = c.id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                        const escapedOriginal = c.original.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                        
+                        // \s* permette di tollerare spazi vuoti prima e dopo i due punti nel file JS
+                        const regex = new RegExp(`${escapedId}\\s*:\\s*${escapedOriginal}`, 'gi');
+                        const exactReplaceString = `${c.id}: ${userValue}`;
 
-                        const regex = new RegExp(exactSearchString.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
                         const occurrences = (jsContent.match(regex) || []).length;
 
                         if (occurrences > 0) {
                             jsContent = jsContent.replace(regex, exactReplaceString);
                             console.log(`[COLOR PATCH LAUNCHER] Replaced: ${c.id} (${occurrences} occurrence(s))`);
                         } else {
-                            console.warn(`[COLOR PATCH LAUNCHER] Variable not found: ${exactSearchString}`);
+                            console.warn(`[COLOR PATCH LAUNCHER] Variable not found: ${c.id} (Original: ${c.original})`);
                         }
                     }
                 });
+
+
 
                 // ===== LOADER: colors =====
                 console.log("Starting loader color patch");
 
                 const mainJsPathLoader = path.join(jsFolderLoader, mainJsFileLoader);
-                console.log("Loader main.js path:", mainJsFileLoader);
                 let jsContenteLoader = await fs.readFile(mainJsPathLoader, 'utf8');
+
+                
 
                 COLOR_MAP.forEach(c => {
                     const userValue = theme.colors[c.id];
 
                     if (userValue) {
-                        const exactSearchString = `${c.id}:${c.original}`;
-                        const exactReplaceString = `${c.id}:${userValue}`;
+                        // Prepariamo i pezzi per la RegEx gestendo eventuali caratteri speciali
+                        const escapedId = c.id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                        const escapedOriginal = c.original.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                        
+                        // \s* permette di tollerare spazi vuoti prima e dopo i due punti nel file JS
+                        const regex = new RegExp(`${escapedId}\\s*:\\s*${escapedOriginal}`, 'gi');
+                        const exactReplaceString = `${c.id}: ${userValue}`;
 
-                        const regex = new RegExp(exactSearchString.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
                         const occurrences = (jsContenteLoader.match(regex) || []).length;
 
                         if (occurrences > 0) {
                             jsContenteLoader = jsContenteLoader.replace(regex, exactReplaceString);
-                            console.log(`[COLOR PATCH LOADER] Replaced: ${c.id} (${occurrences} occurrence(s))`);
+                            console.log(`[COLOR PATCH LAUNCHER] Replaced: ${c.id} (${occurrences} occurrence(s))`);
                         } else {
-                            console.warn(`[COLOR PATCH LOADER] Variable not found: ${exactSearchString}`);
+                            console.warn(`[COLOR PATCH LAUNCHER] Variable not found: ${c.id} (Original: ${c.original})`);
                         }
                     }
                 });
+
+
+
+
+                // ===== GUIDE: colors =====
+                console.log("Starting Guide color patch");
+
+                const mainJsPathGuide = path.join(jsFolderGuide, mainJsFileGuide);
+                let jsContentGuide = await fs.readFile(mainJsPathGuide, 'utf8');
+
+                // A. COLOR PATCH (HEX + RGB)
+                // We search for the exact string "<id>:<originalValue>" instead
+                // of the bare value, so a hex/rgb string used for something
+                // unrelated elsewhere in the bundle is never touched by mistake.
+                COLOR_MAP.forEach(c => {
+                    const userValue = theme.colors[c.id];
+
+                    if (userValue) {
+                        // Prepariamo i pezzi per la RegEx gestendo eventuali caratteri speciali
+                        const escapedId = c.id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                        const escapedOriginal = c.original.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                        
+                        // \s* permette di tollerare spazi vuoti prima e dopo i due punti nel file JS
+                        const regex = new RegExp(`${escapedId}\\s*:\\s*${escapedOriginal}`, 'gi');
+                        const exactReplaceString = `${c.id}: ${userValue}`;
+
+                        const occurrences = (jsContentGuide.match(regex) || []).length;
+
+                        if (occurrences > 0) {
+                            jsContentGuide = jsContentGuide.replace(regex, exactReplaceString);
+                            console.log(`[COLOR PATCH LAUNCHER] Replaced: ${c.id} (${occurrences} occurrence(s))`);
+                        } else {
+                            console.warn(`[COLOR PATCH LAUNCHER] Variable not found: ${c.id} (Original: ${c.original})`);
+                        }
+                    }
+                });
+
+
+
+                // ===== OVERLAY: colors =====
+                console.log("Starting Overlay color patch");
+
+
+                const mainJsPathOverlay = path.join(jsFolderOverlay, mainJsFileOverlay);
+                let jsContentOverlay = await fs.readFile(mainJsPathOverlay, 'utf8');
+
+                // A. COLOR PATCH (HEX + RGB)
+                // We search for the exact string "<id>:<originalValue>" instead
+                // of the bare value, so a hex/rgb string used for something
+                // unrelated elsewhere in the bundle is never touched by mistake.
+                COLOR_MAP.forEach(c => {
+                    const userValue = theme.colors[c.id];
+
+                    if (userValue) {
+                        // Prepariamo i pezzi per la RegEx gestendo eventuali caratteri speciali
+                        const escapedId = c.id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                        const escapedOriginal = c.original.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                        
+                        // \s* permette di tollerare spazi vuoti prima e dopo i due punti nel file JS
+                        const regex = new RegExp(`${escapedId}\\s*:\\s*${escapedOriginal}`, 'gi');
+                        const exactReplaceString = `${c.id}: ${userValue}`;
+
+                        const occurrences = (jsContentOverlay.match(regex) || []).length;
+
+                        if (occurrences > 0) {
+                            jsContentOverlay = jsContentOverlay.replace(regex, exactReplaceString);
+                            console.log(`[COLOR PATCH LAUNCHER] Replaced: ${c.id} (${occurrences} occurrence(s))`);
+                        } else {
+                            console.warn(`[COLOR PATCH LAUNCHER] Variable not found: ${c.id} (Original: ${c.original})`);
+                        }
+                    }
+                });
+
 
                 // B. MUSIC PATCH (launcher bundle only, for now)
                 // Current bundle structure: music:{SC:{bg1:{filePath:"/sounds/music/SC/..."},bg2:...},SQ42:{}}

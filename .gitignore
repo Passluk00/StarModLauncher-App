@@ -7,6 +7,7 @@ render_old.js
 # --- Electron & Node ---
 node_modules/
 dist/
+tool/
 release/
 *.asar
 
