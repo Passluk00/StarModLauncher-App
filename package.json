@@ -1,7 +1,7 @@
 {
   "name": "starmodlauncher-app",
   "productName": "StarMod Launcher",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Theme Editor for Star Citizen Launcher",
   "main": "main.js",
   "type": "module",
