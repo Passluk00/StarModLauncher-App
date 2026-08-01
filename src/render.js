@@ -277,190 +277,6 @@ async function verifyThemeFiles(theme) {
     return true;
 }
 
-/**
- * @deprecated Superseded by `initPicker()`. Kept only for reference — not
- * called anywhere in this file. Safe to delete once confirmed unused.
- */
-async function initPickerOld() {
-    const container = document.querySelector('.controls');
-    if (!container) return;
-    container.innerHTML = '';
-
-    await verifyThemeFiles(activeTheme);
-
-    const sectionMain = createSection(translations.groupMain || "Interfaccia Principale");
-    const sectionMenu = createSection(translations.groupMenu || "Menu");
-    const sectionMedia = createSection(translations.groupFiles || "File Multimediali");
-
-    container.appendChild(sectionMain);
-    container.appendChild(sectionMenu);
-    container.appendChild(sectionMedia);
-
-    const mainContent = sectionMain.querySelector('.section-content');
-    const menuContent = sectionMenu.querySelector('.section-content');
-
-    COLOR_MAP.forEach(target => {
-        const safeId = target.id.replace(/-/g, '_');
-        const card = document.createElement('div');
-        card.className = 'picker-card';
-
-        let rawColor = activeTheme.colors[target.id] || target.original;
-        const currentColor = rgbStringToHex(rawColor);
-        const translatedLabel = translations[target.id] || target.label;
-        const previewPath = `assets/previews/${target.preview || 'default.png'}`;
-
-        card.innerHTML = `
-            <div class="picker-header">
-                <label>${translatedLabel}</label>
-                <div class="info-icon">
-                    <i>i</i>
-                    <div class="info-tooltip">
-                        <img src="${previewPath}" alt="Preview" class="preview-img">
-                    </div>
-                </div>
-            </div>
-            <div id="picker-${safeId}" class="picker-element"></div>
-            <div class="hex-input-wrapper">
-                <span class="hex-prefix">#</span>
-                <input type="text" class="hex-input" id="input-${safeId}" 
-                    value="${currentColor.replace('#', '').toUpperCase()}" spellcheck="false" maxlength="6">
-            </div>
-        `;
-
-        const cleanId = target.id.replace(/--sol-color-/g, '').replace(/-/g, '').toLowerCase();
-        const mainGroup = ['primary1', 'primary1rgb', 'primary2', 'primary3', 'primary4', 'primary8', 'accent1', 'accent2', 'solcgamepagebackground', 'neutral4'];
-        const menuGroup = ['neutral1', 'neutral1rgb', 'accent3', 'primary5', 'primary7'];
-
-        if (menuGroup.includes(cleanId)) {
-            menuContent.appendChild(card);
-        } else {
-            mainContent.appendChild(card);
-        }
-
-        const picker = new iro.ColorPicker(`#picker-${safeId}`, {
-            width: 140,
-            color: currentColor,
-            handleRadius: 6,
-            borderWidth: 1,
-            borderColor: "#ffffff20",
-            layout: [{ component: iro.ui.Wheel }, { component: iro.ui.Slider, options: { sliderType: 'value' } }]
-        });
-
-        const inputField = document.getElementById(`input-${safeId}`);
-
-        const applyUpdate = (hex) => {
-            const upHex = hex.toUpperCase();
-            inputField.value = upHex.replace('#', '');
-            document.documentElement.style.setProperty(target.id, upHex);
-
-            if (LAYER_BINDINGS[target.id]) {
-                const layerElement = document.querySelector(`.${LAYER_BINDINGS[target.id]}`);
-                if (layerElement) layerElement.style.backgroundColor = upHex;
-            }
-
-            if (target.id === "--sol-c-game-page-background") updateColorPreviewOnly(target.id, upHex);
-            updateColorLogic(target.id, upHex);
-        };
-
-        picker.on('color:change', (color) => applyUpdate(color.hexString));
-        inputField.addEventListener('input', (e) => {
-            let val = e.target.value.trim();
-            if (val.length === 6 && /^[0-9A-F]{6}$/i.test(val)) {
-                const hexVal = '#' + val;
-                picker.color.set(hexVal);
-                applyUpdate(hexVal);
-            }
-        });
-
-        applyUpdate(currentColor); // Force initial sync.
-    });
-
-    const mediaConfigs = [
-        { id: 'video', labelKey: 'media_video', ext: 'video', accept: '.mp4,.webm,.ogv' },
-        { id: 'audio', labelKey: 'media_audio', ext: 'audio', accept: '.mp3,.wav,.ogg' },
-        { id: 'image', labelKey: 'media_image', ext: 'image', accept: '.jpg,.png,.webp' },
-        { id: 'logo', labelKey: 'media_logo', ext: 'logo', accept: '.png,.svg,.webp' }
-    ];
-
-    const mediaContent = sectionMedia.querySelector('.section-content');
-
-    mediaConfigs.forEach(media => {
-        const card = document.createElement('div');
-        card.className = 'file-card-modern';
-
-        const translatedMediaLabel = translations[media.labelKey] || media.id;
-        const currentPath = activeTheme.assets?.[media.id] || translations.no_file_selected;
-        const displayFileName = currentPath.split(/[\\/]/).pop();
-
-        card.innerHTML = `
-            <div class="file-card-header">
-                <span class="file-type-badge">${media.id.toUpperCase()}</span>
-                <label>${translatedMediaLabel}</label>
-            </div>
-            <div class="file-visual-container">
-                <div class="file-path-display" id="path-${media.id}" title="${currentPath}">
-                    <span class="file-icon">\ud83d\udcc1</span>
-                    <span class="file-name">${displayFileName}</span>
-                </div>
-                <button id="btn-${media.id}" class="cyber-button-small">
-                    ${translations.btn_select_file || 'SFOGLIA'}
-                </button>
-            </div>
-        `;
-
-        mediaContent.appendChild(card);
-
-        document.getElementById(`btn-${media.id}`).onclick = async () => {
-            const path = await window.api.selectFile({
-                type: media.ext,
-                extensions: media.accept
-            });
-
-            if (path) {
-                if (!activeTheme.assets) activeTheme.assets = {};
-                activeTheme.assets[media.id] = path;
-
-                const check = await window.api.checkFileExists(path);
-                const safeUrl = check.exists ? `${check.url.replace(/\\/g, '/')}?t=${new Date().getTime()}` : path;
-
-                const fileName = path.split(/[\\/]/).pop();
-                const displayEl = document.querySelector(`#path-${media.id} .file-name`);
-                if (displayEl) displayEl.innerText = fileName;
-
-                if (media.id === 'logo') {
-                    const el = document.getElementById('logo');
-                    if (el) el.src = safeUrl;
-                }
-
-                if (media.id === 'image') {
-                    const imgEl = document.getElementById('sfondo-utente');
-                    const vidEl = document.getElementById('sfondo-video');
-
-                    const isVideo = path.toLowerCase().match(/\.(mp4|webm|ogv|mov)/);
-
-                    if (isVideo && vidEl) {
-                        if (imgEl) imgEl.style.display = "none";
-                        vidEl.src = safeUrl;
-                        vidEl.style.display = "block";
-                        vidEl.play().catch(e => console.warn("Preview autoplay failed:", e));
-                    } else if (imgEl) {
-                        if (vidEl) {
-                            vidEl.pause();
-                            vidEl.style.display = "none";
-                            vidEl.src = "";
-                        }
-                        imgEl.src = safeUrl;
-                        imgEl.style.display = "block";
-                    }
-                }
-
-                await window.api.saveThemes(themes);
-                showToast(translations.toast_file_updated || "Media aggiornato", "success");
-            }
-        };
-    });
-}
-
 
 /**
  * Builds the whole color/media editor UI for the currently active theme
@@ -566,7 +382,9 @@ async function initPicker() {
         { id: 'video', labelKey: 'media_video', ext: 'video', accept: '.mp4,.webm,.ogv' },
         { id: 'audio', labelKey: 'media_audio', ext: 'audio', accept: '.mp3,.wav,.ogg' },
         { id: 'image', labelKey: 'media_image', ext: 'image', accept: '.jpg,.png,.webp' },
-        { id: 'logo', labelKey: 'media_logo', ext: 'logo', accept: '.png,.svg,.webp' }
+        { id: 'logo', labelKey: 'media_logo', ext: 'logo', accept: '.png,.svg,.webp' },
+        { id: 'logoSmall', labelKey: 'small_logo', ext: 'logo', accept: '.png,.svg,.webp' },
+        
     ];
 
     const mediaContent = sectionMedia.querySelector('.section-content');
@@ -611,7 +429,7 @@ async function initPicker() {
 
             // Images/logos/videos go through the crop-or-preview modal;
             // audio is copied locally and saved directly.
-            if (media.id === 'image' || media.id === 'logo' || media.id === 'video') {
+            if (media.id === 'image' || media.id === 'logo' || media.id === 'video' || media.id == 'logoSmall') {
                 const copyResult = await window.api.copyAssetToLocal(selectedPath, media.id);
                 if (!copyResult.success) {
                     showToast('Errore nella copia del file', 'error');
@@ -1016,6 +834,7 @@ async function updateThemeMedia() {
     const sfondoImg = document.getElementById('sfondo-utente');
     const sfondoVid = document.getElementById('sfondo-video');
     const logoImg = document.getElementById('logo');
+    const logoSmallImg = document.getElementById("logoSmall");
 
     // --- 1. BACKGROUND (VIDEO OR IMAGE) ---
     const assetPath = activeTheme.assets?.video || activeTheme.assets?.image || "";
@@ -1068,6 +887,24 @@ async function updateThemeMedia() {
             logoImg.src = "assets/mask/sc-game-logo-wide.svg";
         }
     }
+
+
+    const smallLogoPath = activeTheme.assets?.logoSmall || "";
+    const fallbackSmallLogo = "MASK:small_logo.svg";
+    const smallLogoRequest = smallLogoPath.trim() !== "" ? smallLogoPath : fallbackSmallLogo;
+
+    const resSmallLogo = await window.api.checkFileExists(smallLogoRequest);
+
+
+    if (logoSmallImg) {
+        if (resSmallLogo?.exists) {
+            logoSmallImg.src =
+                `${resSmallLogo.url.replace(/\\/g,'/')}?t=${Date.now()}`;
+        } else {
+            logoSmallImg.src = "assets/mask/small-logo.svg";
+        }
+    }
+
 }
 
 /**

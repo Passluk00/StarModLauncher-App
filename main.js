@@ -1117,13 +1117,29 @@ ipcMain.handle('save-cropped-image', async (event, { base64data, fileName }) => 
     try {
         await fs.ensureDir(USER_ASSETS_DIR);
 
-        const destPath = path.join(USER_ASSETS_DIR, fileName);
-        const base64Clean = base64data.replace(/^data:image\/[a-z+]+;base64,/, '');
+        const mimeMatch = /^data:image\/([a-z0-9+.-]+);base64,/i.exec(base64data);
+        const mimeExt = mimeMatch
+            ? mimeMatch[1].replace('svg+xml', 'svg').replace('jpeg', 'jpg')
+            : null;
+
+        const originalExt = path.extname(fileName);
+        const baseName = path.basename(fileName, originalExt);
+        const safeFileName = mimeExt ? `${baseName}.${mimeExt}` : fileName;
+
+        const destPath = path.join(USER_ASSETS_DIR, safeFileName);
+        const base64Clean = base64data.replace(/^data:image\/[a-z0-9+.-]+;base64,/i, '');
         const buffer = Buffer.from(base64Clean, 'base64');
         await fs.writeFile(destPath, buffer);
-        console.log(`[Asset] Cropped image saved: ${fileName}`);
+        console.log(`[Asset] Cropped image saved: ${safeFileName}`);
 
-        return { success: true, localPath: `LOCAL_ASSET:${fileName}`, fileName };
+        // Clean up the pre-crop copy if the extension changed, so we don't
+        // leave an orphaned (and unusable) file behind in the assets folder.
+        if (safeFileName !== fileName) {
+            const oldPath = path.join(USER_ASSETS_DIR, fileName);
+            fs.remove(oldPath).catch(() => { });
+        }
+
+        return { success: true, localPath: `LOCAL_ASSET:${safeFileName}`, fileName: safeFileName };
     } catch (err) {
         console.error('[Asset] Error saving crop:', err);
         return { success: false, error: err.message };
