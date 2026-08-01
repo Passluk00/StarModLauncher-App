@@ -102,5 +102,6 @@
   "crop_video_hint": "Aperçu de la vidéo sélectionnée. Appuyez sur Confirmer pour l'utiliser.",
   "update_title": "Nouvelle mise à jour !",
   "update_description": "Une nouvelle version de StarModLauncher est disponible.",
-  "btn_update_download": "Télécharger la mise à jour"
+  "btn_update_download": "Télécharger la mise à jour",
+  "small_logo":"Petit Logo"
 }

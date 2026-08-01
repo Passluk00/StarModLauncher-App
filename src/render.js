@@ -76,7 +76,7 @@ let translations = {};
 
 // Crop modal state
 let cropperInstance = null;
-let cropMediaId = null;      // 'image' | 'logo' | 'video'
+let cropMediaId = null;      // 'image' | 'logo'| 'small-Logo' | 'video'
 let cropLocalFileName = null; // file name inside user_assets
 
 

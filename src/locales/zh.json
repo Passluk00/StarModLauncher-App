@@ -102,5 +102,6 @@
   "crop_video_hint": "所选视频预览。点击确认以使用。",
   "update_title": "全新更新！",
   "update_description": "StarModLauncher 有新版本可用。",
-  "btn_update_download": "下载更新"
+  "btn_update_download": "下载更新",
+  "small_logo":"小型徽标"
 }
