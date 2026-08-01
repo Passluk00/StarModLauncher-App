@@ -200,5 +200,32 @@
       "audio": null,
       "image": "PREFAB:Space_Exploration.png"
     }
+  },
+  {
+    "name": "Alleanza Astrale",
+    "colors": {
+      "--sol-color-primary-1": "#07111B",
+      "--sol-color-primary-1-rgb": "12 34 55",
+      "--sol-color-primary-2": "#103653",
+      "--sol-color-primary-3": "#1A527A",
+      "--sol-color-primary-4": "#2A73A4",
+      "--sol-color-primary-5": "#1E577B",
+      "--sol-color-primary-7": "#6FB2DC",
+      "--sol-color-primary-8": "#4F93C4",
+      "--sol-color-neutral-1": "#000000",
+      "--sol-color-neutral-1-rgb": "0 0 0",
+      "--sol-color-neutral-4": "#8CBCE0",
+      "--sol-color-accent-1": "#D5EAF6",
+      "--sol-color-accent-2": "#D5EAF6",
+      "--sol-color-accent-3": "#9ED0FA",
+      "--sol-c-game-page-background": "13 29 40"
+    },
+    "assets": {
+      "video": null,
+      "audio": null,
+      "image": "PREFAB:nyx_hole.png",
+      "logo": "PREFAB:logo_alleanza_astrale.png",
+      "logoSmall": "PREFAB:logo_alleanza.svg"
+    }
   }
 ]
