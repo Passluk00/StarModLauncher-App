@@ -103,5 +103,20 @@
   "update_title": "Nowa aktualizacja!",
   "update_description": "Dostępna jest nowa wersja StarModLauncher.",
   "btn_update_download": "Pobierz aktualizację",
-  "small_logo":"Małe Logo"
+  "small_logo": "Małe Logo",
+  "logo_position_title": "Pozycja szerokiego logo",
+  "logo_position_confirm": "✓ POTWIERDŹ POZYCJĘ",
+  "logo_position_label": "Pozycja szerokiego logo:",
+  "logo_position_hint": "Przeciągnij logo w podglądzie, użyj suwaków lub strzałek (Shift = duży krok, Alt = bez przyciągania, Home = środek).",
+  "btn_logo_position": "POZYCJA",
+  "toast_logo_position_updated": "Pozycja logo zaktualizowana",
+  "toast_logo_position_needs_logo": "Najpierw wybierz własne logo",
+  "logo_scale_label": "Rozmiar",
+  "logo_scale_hint": "Kółko myszy lub +/- zmienia rozmiar (Shift = mały krok).",
+  "error_permission_denied": "Permission denied. Ensure you have started the application with sufficient privileges or that the file is not protected by the system.",
+  "error_file_busy": "The file is currently in use by another process (likely Star Citizen or an antivirus). Close related programs and try again.",
+  "error_file_not_found": "File not found. The specified path does not exist. Check your path configuration.",
+  "error_disk_full": "Insufficient disk space. The write operation cannot be completed.",
+  "error_permission_error": "Permission error. The application does not have the right to modify this file.",
+  "error_unexpected": "Unexpected error"
 }

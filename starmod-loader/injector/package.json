@@ -1,0 +1,8 @@
+{
+  "name": "starmod-loader-injector",
+  "version": "0.0.0",
+  "private": true,
+  "main": "starmod-loader.js",
+  "starmodLoader": true,
+  "loaderVersion": 8
+}

@@ -2,48 +2,58 @@
   {
     "name": "StarKitten",
     "colors": {
-      "--sol-color-primary-1": "#5e1732",
+      "--sol-color-primary-1": "#5E1732",
       "--sol-color-primary-1-rgb": "94 23 50",
       "--sol-c-game-page-background": "221 102 148",
-      "--sol-color-primary-2": "#8e224b",
+      "--sol-color-primary-2": "#8E224B",
       "--sol-color-primary-2-rgb": "142 34 75",
-      "--sol-color-primary-3": "#bd2e65",
+      "--sol-color-primary-3": "#BD2E65",
       "--sol-color-primary-3-rgb": "189 46 101",
-      "--sol-color-primary-4": "#d2467c",
+      "--sol-color-primary-4": "#D2467C",
       "--sol-color-primary-4-rgb": "210 70 124",
-      "--sol-color-primary-5": "#d75b8a",
+      "--sol-color-primary-5": "#D75B8A",
       "--sol-color-primary-5-rgb": "215 91 138",
       "--sol-color-primary-6": "#e184a8",
       "--sol-color-primary-6-rgb": "225 132 168",
-      "--sol-color-primary-7": "#ebadc5",
+      "--sol-color-primary-7": "#EBADC5",
       "--sol-color-primary-7-rgb": "235 173 197",
-      "--sol-color-primary-8": "#f5d6e2",
+      "--sol-color-primary-8": "#F5D6E2",
       "--sol-color-primary-8-rgb": "245 214 226",
       "--sol-color-neutral-1": "#000",
       "--sol-color-neutral-1-rgb": "0 0 0",
-      "--sol-color-accent-1": "#54e1f7",
+      "--sol-color-accent-1": "#54E1F7",
       "--sol-color-accent-1-rgb": "84 225 247",
-      "--sol-color-accent-2": "#6de5f8",
+      "--sol-color-accent-2": "#6DE5F8",
       "--sol-color-accent-2-rgb": "109 229 248",
-      "--sol-color-accent-3": "#9eeefa",
-      "--sol-color-accent-3-rgb": "158 238 250"
+      "--sol-color-accent-3": "#9EEEFA",
+      "--sol-color-accent-3-rgb": "158 238 250",
+      "--sol-color-neutral-4": "#FFF"
+    },
+    "orion3Colors": {
+      "background": "#5e1732",
+      "accent": "#54e1f7"
     },
     "assets": {
       "video": null,
       "audio": null,
       "image": "PREFAB:sc_bg_fallback.jpg",
-      "logo": "PREFAB:star-kitten.png"
-    }
+      "logo": "PREFAB:star-kitten-wide-logo.svg",
+      "logoSmall": "PREFAB:star-kitten-logo.svg"
+    },
+    "logoPosition": {
+      "x": 66.19,
+      "y": 18.38
+    },
+    "logoScale": 143
   },
   {
     "name": "Oled",
     "colors": {
       "--sol-color-primary-1": "#000000",
-      "--sol-color-primary-1-rgb": "67 67 67",
+      "--sol-color-primary-1-rgb": "0 0 0",
       "--sol-color-primary-2": "#000000",
       "--sol-color-primary-2-rgb": "0 0 0",
       "--sol-color-primary-3": "#000000",
-      
       "--sol-color-primary-3-rgb": "0 0 0",
       "--sol-color-primary-4": "#000000",
       "--sol-color-primary-4-rgb": "0 0 0",
@@ -55,73 +65,75 @@
       "--sol-color-primary-7-rgb": "255 255 255",
       "--sol-color-primary-8": "#FFFFFF",
       "--sol-color-primary-8-rgb": "255 255 255",
-
       "--sol-color-neutral-1": "#434343",
       "--sol-color-neutral-1-rgb": "67 67 67",
-      
       "--sol-color-accent-1": "#FFFFFF",
       "--sol-color-accent-1-rgb": "255 255 255",
       "--sol-color-accent-2": "#FFFFFF",
       "--sol-color-accent-2-rgb": "255 255 255",
       "--sol-color-accent-3": "#FFFFFF",
       "--sol-color-accent-3-rgb": "255 255 255",
-
-      "--sol-c-game-page-background": "0 0 0"
+      "--sol-c-game-page-background": "0 0 0",
+      "--sol-color-neutral-4": "#FFF"
+    },
+    "orion3Colors": {
+      "background": "#000000",
+      "accent": "#000000"
     },
     "assets": {
       "video": null,
       "audio": null,
       "image": "PREFAB:sc_bg_fallback_oled.jpg",
-      "logo": null
-    }
+      "logo": "MASK:sc-game-logo-wide.svg",
+      "logoSmall": "PREFAB:OLED.svg"
+    },
+    "logoPosition": {
+      "x": 70.81,
+      "y": 22.44
+    },
+    "logoScale": 135
   },
   {
     "name": "Guardian",
     "colors": {
       "--sol-color-primary-1": "#05101a",
       "--sol-color-primary-1-rgb": "5 16 26",
-      
       "--sol-color-primary-2": "#0a2030",
       "--sol-color-primary-2-rgb": "10 32 48",
-      
       "--sol-color-primary-3": "#0f2f45",
       "--sol-color-primary-3-rgb": "15 47 69",
-      
       "--sol-color-primary-4": "#143e5b",
       "--sol-color-primary-4-rgb": "20 62 91",
-
       "--sol-color-primary-5": "#194d70",
       "--sol-color-primary-5-rgb": "25 77 112",
-      
       "--sol-color-primary-6": "#1e5c86",
       "--sol-color-primary-6-rgb": "30 92 134",
-
       "--sol-color-primary-7": "#236b9b",
       "--sol-color-primary-7-rgb": "35 107 155",
-      
       "--sol-color-primary-8": "#339BCC",
       "--sol-color-primary-8-rgb": "40 122 161",
-
       "--sol-color-neutral-1": "#0d0d0d",
       "--sol-color-neutral-1-rgb": "13 13 13",
-      
       "--sol-color-accent-1": "#4a90e2",
       "--sol-color-accent-1-rgb": "74 144 226",
-      
       "--sol-color-accent-2": "#5a9fd4",
       "--sol-color-accent-2-rgb": "90 159 212",
-      
       "--sol-color-accent-3": "#6aaee6",
       "--sol-color-accent-3-rgb": "106 174 230",
-
       "--sol-c-game-page-background": "4 12 20"
     },
     "assets": {
       "video": null,
       "audio": null,
       "image": "PREFAB:guardian.jpg",
-      "logo": null
-    }
+      "logo": null,
+      "logoSmall": "PREFAB:logo-mirai-symbol-color.svg"
+    },
+    "logoPosition": {
+      "x": 50,
+      "y": 50
+    },
+    "logoScale": 100
   },
   {
     "name": "Cascom",
@@ -134,15 +146,11 @@
       "--sol-color-primary-6": "#3292CD",
       "--sol-color-primary-7": "#98C8E6",
       "--sol-color-primary-8": "#D6E9F5",
-
       "--sol-color-neutral-1": "#000",
-
       "--sol-color-accent-1": "#6DB9F8",
       "--sol-color-accent-2": "#9ED0FA",
       "--sol-color-accent-3": "#CEE7FC",
-
       "--sol-c-game-page-background": "12 34 49",
-
       "--sol-color-primary-1-rgb": "20 58 82",
       "--sol-color-primary-2-rgb": "20 58 82",
       "--sol-color-primary-3-rgb": "30 87 123",
@@ -151,19 +159,24 @@
       "--sol-color-primary-6-rgb": "50 146 205",
       "--sol-color-primary-7-rgb": "152 200 230",
       "--sol-color-primary-8-rgb": "214 233 245",
-      
       "--sol-color-neutral-1-rgb": "0 0 0",
-
       "--sol-color-accent-1-rgb": "109 185 248",
       "--sol-color-accent-2-rgb": "158 208 250",
-      "--sol-color-accent-3-rgb": "206 231 252"
+      "--sol-color-accent-3-rgb": "206 231 252",
+      "--sol-color-neutral-4": "#FFF"
     },
     "assets": {
       "video": "PREFAB:sc_bg_video_cascom.webm",
       "audio": "PREFAB:cascom.ogg",
       "image": "PREFAB:cascom.webp",
-      "logo": null
-    }
+      "logo": null,
+      "logoSmall": "PREFAB:CASTRA_in_stile_techno_bianco.svg"
+    },
+    "logoPosition": {
+      "x": 50,
+      "y": 50
+    },
+    "logoScale": 100
   },
   {
     "name": "Planetary Exploration",
@@ -198,34 +211,173 @@
     "assets": {
       "video": null,
       "audio": null,
-      "image": "PREFAB:Space_Exploration.png"
-    }
+      "image": "PREFAB:Space_Exploration.png",
+      "logoSmall": "PREFAB:Polaris-Siluette.svg"
+    },
+    "logoPosition": {
+      "x": 50,
+      "y": 50
+    },
+    "logoScale": 100
   },
   {
     "name": "Alleanza Astrale",
     "colors": {
-      "--sol-color-primary-1": "#07111B",
-      "--sol-color-primary-1-rgb": "12 34 55",
-      "--sol-color-primary-2": "#103653",
-      "--sol-color-primary-3": "#1A527A",
-      "--sol-color-primary-4": "#2A73A4",
-      "--sol-color-primary-5": "#1E577B",
-      "--sol-color-primary-7": "#6FB2DC",
-      "--sol-color-primary-8": "#4F93C4",
+      "--sol-color-primary-1": "#15120F",
+      "--sol-color-primary-1-rgb": "21 18 15",
+      "--sol-color-primary-2": "#221C16",
+      "--sol-color-primary-3": "#342B22",
+      "--sol-color-primary-4": "#4D4033",
+      "--sol-color-primary-5": "#6B5846",
+      "--sol-color-primary-6": "#8F7861",
+      "--sol-color-primary-7": "#C4AF98",
+      "--sol-color-primary-8": "#E8DCCB",
       "--sol-color-neutral-1": "#000000",
       "--sol-color-neutral-1-rgb": "0 0 0",
-      "--sol-color-neutral-4": "#8CBCE0",
-      "--sol-color-accent-1": "#D5EAF6",
-      "--sol-color-accent-2": "#D5EAF6",
-      "--sol-color-accent-3": "#9ED0FA",
-      "--sol-c-game-page-background": "13 29 40"
+      "--sol-color-neutral-4": "#FFFFFF",
+      "--sol-color-accent-1": "#E69B3A",
+      "--sol-color-accent-2": "#F0B25A",
+      "--sol-color-accent-3": "#F8CD88",
+      "--sol-c-game-page-background": "0 0 0"
     },
     "assets": {
       "video": null,
       "audio": null,
-      "image": "PREFAB:nyx_hole.png",
+      "image": "PREFAB:carrierabriaha.webp",
       "logo": "PREFAB:logo_alleanza_astrale.png",
       "logoSmall": "PREFAB:logo_alleanza.svg"
-    }
+    },
+    "logoPosition": {
+      "x": 63.04,
+      "y": 55.34
+    },
+    "logoScale": 133
+  },
+  {
+    "name": "Nyx I",
+    "colors": {
+      "--sol-color-primary-1": "#131A14",
+      "--sol-color-primary-1-rgb": "19 26 20",
+      "--sol-color-primary-2": "#1E291F",
+      "--sol-color-primary-3": "#2C3B2D",
+      "--sol-color-primary-4": "#3F523E",
+      "--sol-color-primary-5": "#5A7053",
+      "--sol-color-primary-6": "#7A9171",
+      "--sol-color-primary-7": "#B5C7A8",
+      "--sol-color-primary-8": "#DCE6D5",
+      "--sol-color-neutral-1": "#000000",
+      "--sol-color-neutral-1-rgb": "0 0 0",
+      "--sol-color-neutral-4": "#FFFFFF",
+      "--sol-color-accent-1": "#7A5EC7",
+      "--sol-color-accent-2": "#967FD6",
+      "--sol-color-accent-3": "#BCA9EC",
+      "--sol-c-game-page-background": "24 32 27"
+    },
+    "assets": {
+      "video": "PREFAB:sc_bg_video_Nyx_I.webm",
+      "audio": null,
+      "image": null,
+      "logoSmall": "PREFAB:bulbo-nyx-1.svg"
+    },
+    "logoPosition": {
+      "x": 50,
+      "y": 50
+    },
+    "logoScale": 100
+  },
+  {
+    "name": "Pyro",
+    "colors": {
+      "--sol-color-primary-1": "#300F0F",
+      "--sol-color-primary-1-rgb": "61 15 14",
+      "--sol-color-primary-2": "#38110F",
+      "--sol-color-primary-3": "#400C0E",
+      "--sol-color-primary-4": "#670402",
+      "--sol-color-primary-5": "#7B0600",
+      "--sol-color-primary-7": "#DC000F",
+      "--sol-color-primary-8": "#EBE6E8",
+      "--sol-color-neutral-1": "#FFFFFF",
+      "--sol-color-neutral-1-rgb": "255 0 17",
+      "--sol-color-neutral-4": "#FFEDF9",
+      "--sol-color-accent-1": "#F70008",
+      "--sol-color-accent-2": "#F80021",
+      "--sol-color-accent-3": "#FA0019",
+      "--sol-c-game-page-background": "25 8 8"
+    },
+    "assets": {
+      "video": "PREFAB:sc_bg_video_pyro.webm",
+      "audio": null,
+      "image": "PREFAB:sc_bg_fallback_pyro.jpg",
+      "logoSmall": "PREFAB:Pyro_logo.svg"
+    },
+    "logoPosition": {
+      "x": 50,
+      "y": 50
+    },
+    "logoScale": 100
+  },
+  {
+    "name": "Port Olisar",
+    "colors": {
+      "--sol-color-primary-1": "#141115",
+      "--sol-color-primary-1-rgb": "20 17 21",
+      "--sol-color-primary-2": "#211B22",
+      "--sol-color-primary-3": "#332B34",
+      "--sol-color-primary-4": "#4C454D",
+      "--sol-color-primary-5": "#69616A",
+      "--sol-color-primary-6": "#8A808B",
+      "--sol-color-primary-7": "#B8AEB8",
+      "--sol-color-primary-8": "#DDD3DD",
+      "--sol-color-neutral-1": "#000000",
+      "--sol-color-neutral-1-rgb": "NaN NaN 10",
+      "--sol-color-neutral-4": "#FFFFFF",
+      "--sol-color-accent-1": "#D99B26",
+      "--sol-color-accent-2": "#E7B245",
+      "--sol-color-accent-3": "#F3CE7A",
+      "--sol-c-game-page-background": "10 10 10"
+    },
+    "assets": {
+      "video": null,
+      "audio": null,
+      "image": "PREFAB:Port_Olisar.jpg",
+      "logoSmall": "PREFAB:logo_port_olisar.svg",
+      "logo": "PREFAB:sc-game-logo-wide.svg"
+    },
+    "logoPosition": {
+      "x": 50,
+      "y": 12.61
+    },
+    "logoScale": 145
+  },
+  {
+    "name": "Nyx",
+    "colors": {
+      "--sol-color-primary-1": "#0A1D29",
+      "--sol-color-primary-1-rgb": "10 29 41",
+      "--sol-color-primary-2": "#0F2C3E",
+      "--sol-color-primary-3": "#143A52",
+      "--sol-color-primary-4": "#194967",
+      "--sol-color-primary-5": "#1E577B",
+      "--sol-color-primary-7": "#6FB2DC",
+      "--sol-color-primary-8": "#ADD4EB",
+      "--sol-color-neutral-1": "#000000",
+      "--sol-color-neutral-1-rgb": "0 0 0",
+      "--sol-color-neutral-4": "#FFF",
+      "--sol-color-accent-1": "#54ADF7",
+      "--sol-color-accent-2": "#6DB9F8",
+      "--sol-color-accent-3": "#9ED0FA",
+      "--sol-c-game-page-background": "6 17 25"
+    },
+    "assets": {
+      "video": "PREFAB:sc_bg_video_Levski.webm",
+      "audio": null,
+      "image": null,
+      "logoSmall": "PREFAB:levski_logo.svg"
+    },
+    "logoPosition": {
+      "x": 50,
+      "y": 50
+    },
+    "logoScale": 100
   }
 ]

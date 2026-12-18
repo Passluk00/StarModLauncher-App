@@ -1464,9 +1464,7 @@ button:disabled {
 #logo {
     position: absolute;
     z-index: 20;
-    top: 40%;
-    left: 50%;
-    transform: translate(-50%, -50%);
+    /* top, left, and transform are set dynamically via inline styles in render.js */
     max-width: 35%;
     /* Ridotto leggermente per eleganza */
     max-height: 30%;
@@ -1931,4 +1929,184 @@ button:disabled {
 
 .crop-video-area {
     position: relative;
+}
+
+/* ==========================================
+   WIDE LOGO POSITION EDITOR
+   ========================================== */
+
+.logo-position-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.logo-position-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.logo-position-values {
+    flex-wrap: wrap;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    justify-content: flex-end;
+}
+
+.logo-position-value {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 220px;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.logo-position-value > span {
+    min-width: 14px;
+    color: #00ffd4;
+    font-weight: 800;
+}
+
+.logo-position-value input[type="range"] {
+    flex: 1;
+    min-width: 120px;
+    accent-color: #00ffd4;
+    cursor: pointer;
+}
+
+.logo-position-value output {
+    width: 48px;
+    text-align: right;
+    color: #add4eb;
+    font-family: 'Courier New', monospace;
+    font-size: 0.72rem;
+}
+
+.logo-position-preview {
+    /* Same aspect ratio as .preview-stage (and as the launcher page), so the
+       X/Y percentages map to exactly the same spot as in the real launcher. */
+    aspect-ratio: 2650 / 1392;
+    width: min(100%, calc(52vh * 2650 / 1392));
+    height: auto;
+    margin: 0 auto;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(0, 255, 212, 0.18);
+    border-radius: 8px;
+    background:
+        radial-gradient(circle at center, rgba(20, 58, 82, 0.42), rgba(5, 10, 21, 0.98) 72%);
+    cursor: crosshair;
+    touch-action: none;
+    user-select: none;
+}
+
+.logo-position-preview.dragging {
+    cursor: grabbing;
+}
+
+.logo-position-preview:focus-visible {
+    outline: 2px solid rgba(0, 255, 212, 0.7);
+    outline-offset: 2px;
+}
+
+.logo-position-preview.is-centered .logo-position-center-marker {
+    border-color: #00ffd4;
+    box-shadow: 0 0 14px rgba(0, 255, 212, 0.55);
+}
+
+.logo-position-preview-frame {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+.logo-position-preview-frame::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(to bottom, rgba(0, 0, 0, 0.05), rgba(0, 0, 0, 0.3)),
+        linear-gradient(90deg, rgba(0, 255, 212, 0.05) 1px, transparent 1px),
+        linear-gradient(rgba(0, 255, 212, 0.05) 1px, transparent 1px);
+    background-size: 100% 100%, 10% 10%, 10% 10%;
+    pointer-events: none;
+}
+
+#logo-position-background {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.38;
+    display: none;
+    pointer-events: none;
+}
+
+.logo-position-grid {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        linear-gradient(90deg,
+            transparent calc(50% - 0.5px),
+            rgba(0, 255, 212, 0.2) calc(50% - 0.5px),
+            rgba(0, 255, 212, 0.2) calc(50% + 0.5px),
+            transparent calc(50% + 0.5px)),
+        linear-gradient(0deg,
+            transparent calc(50% - 0.5px),
+            rgba(0, 255, 212, 0.2) calc(50% - 0.5px),
+            rgba(0, 255, 212, 0.2) calc(50% + 0.5px),
+            transparent calc(50% + 0.5px));
+}
+
+.logo-position-center-marker {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    transform: translate(-50%, -50%);
+    border: 1px solid rgba(0, 255, 212, 0.65);
+    border-radius: 50%;
+    box-shadow: 0 0 12px rgba(0, 255, 212, 0.18);
+    pointer-events: none;
+}
+
+#logo-position-image {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    /* Same sizing rules as #logo in the main preview stage. */
+    width: auto;
+    height: auto;
+    max-width: 35%;
+    max-height: 30%;
+    object-fit: contain;
+    object-position: center;
+    transform: translate(-50%, -50%);
+    filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.5));
+    cursor: grab;
+    pointer-events: auto;
+    user-select: none;
+}
+
+.logo-position-preview.dragging #logo-position-image {
+    cursor: grabbing;
+}
+
+.logo-position-hint {
+    margin: 0;
+    text-align: center;
+    color: rgba(0, 255, 212, 0.65);
+    font-size: 0.72rem;
+    letter-spacing: 1px;
 }

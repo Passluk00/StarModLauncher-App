@@ -103,5 +103,20 @@
   "update_title": "全新更新！",
   "update_description": "StarModLauncher 有新版本可用。",
   "btn_update_download": "下载更新",
-  "small_logo":"小型徽标"
+  "small_logo": "小型徽标",
+  "logo_position_title": "宽 Logo 位置",
+  "logo_position_confirm": "✓ 确认位置",
+  "logo_position_label": "宽 Logo 位置:",
+  "logo_position_hint": "在预览中拖动 Logo，或使用滑块 / 方向键（Shift = 大步长，Alt = 关闭吸附，Home = 居中）。",
+  "btn_logo_position": "位置",
+  "toast_logo_position_updated": "Logo 位置已更新",
+  "toast_logo_position_needs_logo": "请先选择自定义 Logo",
+  "logo_scale_label": "大小",
+  "logo_scale_hint": "滚轮或 +/- 调整大小（Shift = 精细步长）。",
+  "error_permission_denied": "Permission denied. Ensure you have started the application with sufficient privileges or that the file is not protected by the system.",
+  "error_file_busy": "The file is currently in use by another process (likely Star Citizen or an antivirus). Close related programs and try again.",
+  "error_file_not_found": "File not found. The specified path does not exist. Check your path configuration.",
+  "error_disk_full": "Insufficient disk space. The write operation cannot be completed.",
+  "error_permission_error": "Permission error. The application does not have the right to modify this file.",
+  "error_unexpected": "Unexpected error"
 }

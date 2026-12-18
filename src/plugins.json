@@ -1,0 +1,10 @@
+{
+  "plugins": [
+    {
+      "id": "example-theme",
+      "enabled": true,
+      "css": "example-theme/style.css",
+      "js": "example-theme/index.js"
+    }
+  ]
+}

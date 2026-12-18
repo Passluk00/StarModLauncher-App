@@ -320,6 +320,45 @@
                 </div>
             </div>
 
+            <!-- Editor posizione del Wide Logo (secondo step dopo il crop) -->
+            <div class="logo-position-editor hidden" id="logo-position-area">
+                <div class="logo-position-toolbar">
+                    <span class="crop-controls-label" data-i18n="logo_position_label">Posizione Wide Logo:</span>
+                    <div class="logo-position-values">
+                        <label class="logo-position-value">
+                            <span>X</span>
+                            <input id="logo-position-x" type="range" min="0" max="100" step="0.5" value="50">
+                            <output id="logo-position-x-value">50%</output>
+                        </label>
+                        <label class="logo-position-value">
+                            <span>Y</span>
+                            <input id="logo-position-y" type="range" min="0" max="100" step="0.5" value="50">
+                            <output id="logo-position-y-value">50%</output>
+                        </label>
+                        <label class="logo-position-value">
+                            <span data-i18n="logo_scale_label">Size</span>
+                            <input id="logo-scale" type="range" min="25" max="300" step="1" value="100">
+                            <output id="logo-scale-value">100%</output>
+                        </label>
+                        <button id="logo-position-reset" type="button" class="crop-tool-btn" title="Ripristina posizione">↺</button>
+                    </div>
+                </div>
+
+                <div class="logo-position-preview" id="logo-position-preview" tabindex="0" role="application" aria-label="Wide Logo position">
+                    <div class="logo-position-preview-frame">
+                        <img id="logo-position-background" src="" alt="" aria-hidden="true">
+                        <div class="logo-position-grid"></div>
+                        <div class="logo-position-center-marker"></div>
+                        <img id="logo-position-image" src="" alt="Wide Logo Preview">
+                    </div>
+                </div>
+
+                <p class="logo-position-hint logo-scale-hint" data-i18n="logo_scale_hint">Rotellina o +/- per cambiare la dimensione (Maiusc = passo fine).</p>
+                <p class="logo-position-hint" data-i18n="logo_position_hint">
+                    Trascina il logo nell'anteprima, usa i cursori o le frecce (Maiusc = passo grande, Alt = senza magnete, Home = centro).
+                </p>
+            </div>
+
             <div class="modal-buttons">
                 <button id="crop-cancel-btn" data-i18n="btn_crop_cancel">ANNULLA</button>
                 <button id="crop-confirm-btn" class="primary" data-i18n="btn_crop_confirm">✂ CONFERMA RITAGLIO</button>

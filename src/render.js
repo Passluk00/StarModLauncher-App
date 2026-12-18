@@ -76,8 +76,24 @@ let translations = {};
 
 // Crop modal state
 let cropperInstance = null;
-let cropMediaId = null;      // 'image' | 'logo'| 'small-Logo' | 'video'
+let cropMediaId = null;      // 'image' | 'logo' | 'logoSmall' | 'video'
 let cropLocalFileName = null; // file name inside user_assets
+
+// Wide-logo position state.
+// Coordinates are percentages relative to the RSI Game Page logo container.
+const DEFAULT_LOGO_POSITION = Object.freeze({ x: 50, y: 50 });
+let logoPositionMode = false;
+let logoPositionDraft = { ...DEFAULT_LOGO_POSITION };
+let logoPositionOriginal = { ...DEFAULT_LOGO_POSITION };
+let logoPositionDragActive = false;
+
+// Wide-logo size, in percent of the logo's natural size (100 = untouched).
+const DEFAULT_LOGO_SCALE = 100;
+const MIN_LOGO_SCALE = 25;
+const MAX_LOGO_SCALE = 300;
+let logoScaleDraft = DEFAULT_LOGO_SCALE;
+let logoScaleOriginal = DEFAULT_LOGO_SCALE;
+let themeMediaRun = 0;       // guards updateThemeMedia() against out-of-order async runs
 
 
 // ============================================================================
@@ -419,6 +435,17 @@ async function initPicker() {
 
         mediaContent.appendChild(card);
 
+        if (media.id === 'logo') {
+            const positionBtn = document.createElement('button');
+            positionBtn.id = 'btn-logo-position';
+            positionBtn.type = 'button';
+            positionBtn.className = 'cyber-button-small';
+            positionBtn.textContent = translations.btn_logo_position || 'POSIZIONE';
+            positionBtn.title = translations.logo_position_title || 'Posizione Wide Logo';
+            positionBtn.onclick = () => openLogoPositionForCurrentLogo();
+            card.querySelector('.file-visual-container')?.appendChild(positionBtn);
+        }
+
         document.getElementById(`btn-${media.id}`).onclick = async () => {
             const selectedPath = await window.api.selectFile({
                 type: media.ext,
@@ -459,6 +486,371 @@ async function initPicker() {
 
 
 // ============================================================================
+//  WIDE LOGO POSITION HELPERS
+// ============================================================================
+
+function clampLogoPositionValue(value, fallback = 50) {
+    // Number(null) and Number('') are 0: treat them (and booleans) as missing
+    // instead of silently pinning the logo to the top-left corner.
+    if (value === null || value === undefined || value === '' || typeof value === 'boolean') {
+        return fallback;
+    }
+
+    const numeric = Number(value);
+    if (!Number.isFinite(numeric)) return fallback;
+    return Math.round(Math.max(0, Math.min(100, numeric)) * 100) / 100;
+}
+
+function normalizeLogoPosition(position) {
+    return {
+        x: clampLogoPositionValue(position?.x, DEFAULT_LOGO_POSITION.x),
+        y: clampLogoPositionValue(position?.y, DEFAULT_LOGO_POSITION.y)
+    };
+}
+
+function normalizeLogoScale(value) {
+    if (value === null || value === undefined || value === '' || typeof value === 'boolean') {
+        return DEFAULT_LOGO_SCALE;
+    }
+    const numeric = Number(value);
+    if (!Number.isFinite(numeric)) return DEFAULT_LOGO_SCALE;
+    return Math.round(Math.max(MIN_LOGO_SCALE, Math.min(MAX_LOGO_SCALE, numeric)) * 10) / 10;
+}
+
+function ensureThemeLogoScale(theme) {
+    if (!theme || typeof theme !== 'object') return DEFAULT_LOGO_SCALE;
+
+    theme.logoScale = normalizeLogoScale(theme.logoScale);
+    return theme.logoScale;
+}
+
+function setLogoScaleDraft(value) {
+    logoScaleDraft = normalizeLogoScale(value);
+
+    const slider = document.getElementById('logo-scale');
+    const output = document.getElementById('logo-scale-value');
+    if (slider) slider.value = String(logoScaleDraft);
+    if (output) output.textContent = formatLogoPercent(logoScaleDraft);
+
+    updateLogoPositionPreview();
+}
+
+function ensureThemeLogoPosition(theme) {
+    if (!theme || typeof theme !== 'object') return { ...DEFAULT_LOGO_POSITION };
+
+    theme.logoPosition = normalizeLogoPosition(theme.logoPosition);
+    return theme.logoPosition;
+}
+
+/**
+ * True when the theme carries a user-selected wide logo. Only then does the
+ * launcher honour logoPosition (themes without one keep RSI's stock logo).
+ */
+function hasCustomLogo(theme) {
+    const logo = theme?.assets?.logo;
+    return typeof logo === 'string'
+        && logo.trim() !== ''
+        && logo !== 'Nessun file selezionato'
+        && logo !== translations.no_file_selected
+        && !logo.startsWith('MASK:');
+}
+
+function formatLogoPercent(value) {
+    return `${Number(Number(value).toFixed(1))}%`;
+}
+
+function setLogoPositionDraft(position) {
+    logoPositionDraft = normalizeLogoPosition(position);
+
+    const xSlider = document.getElementById('logo-position-x');
+    const ySlider = document.getElementById('logo-position-y');
+    const xValue = document.getElementById('logo-position-x-value');
+    const yValue = document.getElementById('logo-position-y-value');
+
+    if (xSlider) xSlider.value = String(logoPositionDraft.x);
+    if (ySlider) ySlider.value = String(logoPositionDraft.y);
+    if (xValue) xValue.textContent = formatLogoPercent(logoPositionDraft.x);
+    if (yValue) yValue.textContent = formatLogoPercent(logoPositionDraft.y);
+
+    updateLogoPositionPreview();
+}
+
+function updateLogoPositionPreview() {
+    const preview = document.getElementById('logo-position-preview');
+    const logo = document.getElementById('logo-position-image');
+
+    if (!preview || !logo) return;
+
+    logo.style.left = `${logoPositionDraft.x}%`;
+    logo.style.top = `${logoPositionDraft.y}%`;
+    logo.style.transform = `translate(-50%, -50%) scale(${logoScaleDraft / 100})`;
+
+    const centered = logoPositionDraft.x === 50 && logoPositionDraft.y === 50;
+    preview.classList.toggle('is-centered', centered);
+}
+
+function setLogoPositionValue(axis, value) {
+    if (axis !== 'x' && axis !== 'y') return;
+
+    const normalized = clampLogoPositionValue(value, DEFAULT_LOGO_POSITION[axis]);
+    setLogoPositionDraft({ ...logoPositionDraft, [axis]: normalized });
+}
+
+async function loadLogoPositionPreviewAssets(localPath) {
+    const logo = document.getElementById('logo-position-image');
+    const background = document.getElementById('logo-position-background');
+
+    if (!logo) return;
+
+    // Data URL first (works for any local file); fall back to the resolved
+    // starmod:// / mask URL so MASK: and PREFAB: logos also preview.
+    let logoSrc = await window.api.getAssetAsDataUrl(localPath).catch(() => null);
+    if (!logoSrc) {
+        const result = await window.api.checkFileExists(localPath).catch(() => null);
+        if (result?.exists && result.url) logoSrc = result.url.replace(/\\/g, '/');
+    }
+    if (logoSrc) logo.src = logoSrc;
+    else logo.removeAttribute('src');
+
+    // Use the current theme's image background when available, otherwise keep
+    // the editor's neutral Game Page preview background.
+    const backgroundPath = activeTheme?.assets?.image || '';
+    if (background && backgroundPath) {
+        const result = await window.api.checkFileExists(backgroundPath).catch(() => null);
+        if (result?.exists && result.url) {
+            background.src = `${result.url.replace(/\\/g, '/')}?t=${Date.now()}`;
+            background.style.display = 'block';
+            return;
+        }
+    }
+
+    if (background) {
+        background.removeAttribute('src');
+        background.style.display = 'none';
+    }
+}
+
+async function openLogoPositionEditor(localPath) {
+    logoPositionMode = true;
+
+    const imageArea = document.getElementById('crop-image-area');
+    const videoArea = document.getElementById('crop-video-area');
+    const controlsArea = document.getElementById('crop-controls-area');
+    const positionArea = document.getElementById('logo-position-area');
+    const modalTitle = document.getElementById('crop-modal-title');
+    const confirmBtn = document.getElementById('crop-confirm-btn');
+    const cropModal = document.getElementById('crop-modal');
+
+    if (cropperInstance) {
+        cropperInstance.destroy();
+        cropperInstance = null;
+    }
+
+    if (cropModal) cropModal.classList.remove('hidden');
+    if (imageArea) imageArea.classList.add('hidden');
+    if (videoArea) videoArea.classList.add('hidden');
+    if (controlsArea) controlsArea.classList.add('hidden');
+    if (positionArea) positionArea.classList.remove('hidden');
+
+    if (modalTitle) {
+        modalTitle.innerText = translations.logo_position_title || 'Posizione Wide Logo';
+    }
+
+    if (confirmBtn) {
+        confirmBtn.innerText = translations.logo_position_confirm || '✓ CONFERMA POSIZIONE';
+    }
+
+    setLogoScaleDraft(activeTheme?.logoScale);
+    setLogoPositionDraft(activeTheme?.logoPosition || DEFAULT_LOGO_POSITION);
+    await loadLogoPositionPreviewAssets(localPath);
+    updateLogoPositionPreview();
+    document.getElementById('logo-position-preview')?.focus({ preventScroll: true });
+}
+
+/**
+ * Opens the position editor for the logo the theme already has, without
+ * having to pick and crop a new file first.
+ */
+async function openLogoPositionForCurrentLogo() {
+    if (!activeTheme) return;
+
+    if (!hasCustomLogo(activeTheme)) {
+        showToast(
+            translations.toast_logo_position_needs_logo || 'Select a custom logo first',
+            'info'
+        );
+        return;
+    }
+
+    cropMediaId = 'logo';
+    logoPositionOriginal = normalizeLogoPosition(activeTheme.logoPosition);
+    logoScaleOriginal = normalizeLogoScale(activeTheme.logoScale);
+    await openLogoPositionEditor(activeTheme.assets.logo);
+}
+
+async function confirmLogoPosition() {
+    if (!activeTheme || !logoPositionMode) return;
+
+    const confirmBtn = document.getElementById('crop-confirm-btn');
+    if (confirmBtn?.disabled) return; // a save is already in flight
+    if (confirmBtn) confirmBtn.disabled = true;
+
+    try {
+        activeTheme.logoPosition = normalizeLogoPosition(logoPositionDraft);
+        activeTheme.logoScale = normalizeLogoScale(logoScaleDraft);
+
+        const saved = await window.api.saveThemes(themes);
+        if (saved === false) {
+            // Keep the editor open so nothing the user just set is lost.
+            showToast(translations.toast_save_error || 'Errore nel salvataggio', 'error');
+            return;
+        }
+
+        logoPositionMode = false;
+
+        const positionArea = document.getElementById('logo-position-area');
+        const modal = document.getElementById('crop-modal');
+        if (positionArea) positionArea.classList.add('hidden');
+        if (modal) modal.classList.add('hidden');
+
+        // The crop controls were hidden for this step: restore them for the
+        // next time the modal opens.
+        document.getElementById('crop-image-area')?.classList.remove('hidden');
+        document.getElementById('crop-controls-area')?.classList.remove('hidden');
+
+        await updateThemeMedia();
+
+        showToast(
+            translations.toast_logo_position_updated || 'Wide Logo aggiornato',
+            'success'
+        );
+    } catch (err) {
+        console.error('Error confirming logo position:', err);
+        showToast(translations.toast_save_error || 'Errore nel salvataggio', 'error');
+    } finally {
+        if (confirmBtn) confirmBtn.disabled = false;
+    }
+}
+
+function resetLogoPosition() {
+    logoScaleDraft = DEFAULT_LOGO_SCALE;
+    setLogoScaleDraft(DEFAULT_LOGO_SCALE);
+    setLogoPositionDraft(DEFAULT_LOGO_POSITION);
+}
+
+function setupLogoPositionInteraction() {
+    const preview = document.getElementById('logo-position-preview');
+    const logo = document.getElementById('logo-position-image');
+
+    if (!preview || !logo || preview.dataset.positionBound === '1') return;
+
+    preview.dataset.positionBound = '1';
+
+    // Where inside the logo it was grabbed, so the logo does not jump so its
+    // centre sits under the pointer.
+    let grabOffset = { x: 0, y: 0 };
+    const SNAP_DISTANCE = 1.5; // % — magnetic centre guide, Alt disables it.
+
+    const pointerToPercent = (event) => {
+        const rect = preview.getBoundingClientRect();
+        if (!rect.width || !rect.height) return null;
+        return {
+            x: ((event.clientX - rect.left) / rect.width) * 100,
+            y: ((event.clientY - rect.top) / rect.height) * 100
+        };
+    };
+
+    const snap = (value, enabled) =>
+        enabled && Math.abs(value - 50) <= SNAP_DISTANCE ? 50 : value;
+
+    const moveTo = (event) => {
+        const point = pointerToPercent(event);
+        if (!point) return;
+
+        const snapping = !event.altKey;
+        setLogoPositionDraft({
+            x: snap(point.x + grabOffset.x, snapping),
+            y: snap(point.y + grabOffset.y, snapping)
+        });
+    };
+
+    const stopDragging = () => {
+        logoPositionDragActive = false;
+        preview.classList.remove('dragging');
+    };
+
+    preview.addEventListener('pointerdown', (event) => {
+        if (event.button !== 0) return;
+
+        const point = pointerToPercent(event);
+        if (!point) return;
+
+        event.preventDefault();
+        grabOffset = event.target === logo
+            ? { x: logoPositionDraft.x - point.x, y: logoPositionDraft.y - point.y }
+            : { x: 0, y: 0 };
+
+        logoPositionDragActive = true;
+        preview.classList.add('dragging');
+        preview.focus({ preventScroll: true });
+        try { preview.setPointerCapture(event.pointerId); } catch (_) { /* synthetic pointer */ }
+
+        moveTo(event);
+    });
+
+    preview.addEventListener('pointermove', (event) => {
+        if (!logoPositionDragActive) return;
+        moveTo(event);
+    });
+
+    preview.addEventListener('pointerup', stopDragging);
+    preview.addEventListener('pointercancel', stopDragging);
+    preview.addEventListener('lostpointercapture', stopDragging);
+    window.addEventListener('blur', stopDragging);
+
+    // Mouse wheel resizes the logo (Shift = fine steps).
+    preview.addEventListener('wheel', (event) => {
+        event.preventDefault();
+        const step = event.shiftKey ? 1 : 5;
+        setLogoScaleDraft(logoScaleDraft - Math.sign(event.deltaY) * step);
+    }, { passive: false });
+
+    // Keyboard: arrows nudge by 0.5% (Shift = 5%), +/- resize, Home resets.
+    preview.addEventListener('keydown', (event) => {
+        if (event.key === '+' || event.key === '=' || event.key === '-' || event.key === '_') {
+            event.preventDefault();
+            const step = event.shiftKey ? 1 : 5;
+            setLogoScaleDraft(logoScaleDraft + (event.key === '+' || event.key === '=' ? step : -step));
+        }
+    });
+    preview.addEventListener('keydown', (event) => {
+        const step = event.shiftKey ? 5 : 0.5;
+        const moves = {
+            ArrowLeft: [-step, 0],
+            ArrowRight: [step, 0],
+            ArrowUp: [0, -step],
+            ArrowDown: [0, step]
+        };
+
+        if (event.key === 'Home') {
+            event.preventDefault();
+            resetLogoPosition();
+            return;
+        }
+
+        const move = moves[event.key];
+        if (!move) return;
+
+        event.preventDefault();
+        setLogoPositionDraft({
+            x: logoPositionDraft.x + move[0],
+            y: logoPositionDraft.y + move[1]
+        });
+    });
+}
+
+
+// ============================================================================
 //  IMAGE CROP / VIDEO PREVIEW MODAL
 // ============================================================================
 
@@ -470,13 +862,24 @@ async function initPicker() {
 async function openCropModal(localPath, mediaId, fileName) {
     cropMediaId = mediaId;
     cropLocalFileName = fileName;
+    logoPositionMode = false;
 
     const cropModal = document.getElementById('crop-modal');
     const imageArea = document.getElementById('crop-image-area');
     const videoArea = document.getElementById('crop-video-area');
     const controlsArea = document.getElementById('crop-controls-area');
+    const positionArea = document.getElementById('logo-position-area');
     const confirmBtn = document.getElementById('crop-confirm-btn');
     const modalTitle = document.getElementById('crop-modal-title');
+
+    if (positionArea) positionArea.classList.add('hidden');
+
+    if (mediaId === 'logo') {
+        logoPositionOriginal = normalizeLogoPosition(activeTheme?.logoPosition);
+        logoScaleOriginal = normalizeLogoScale(activeTheme?.logoScale);
+        logoPositionDraft = { ...logoPositionOriginal };
+        logoScaleDraft = logoScaleOriginal;
+    }
 
     if (mediaId === 'video') {
         // --- VIDEO PREVIEW MODE ---
@@ -555,6 +958,11 @@ async function openCropModal(localPath, mediaId, fileName) {
  * Handles the crop modal's confirm action for both branches (video vs. image).
  */
 async function confirmCrop() {
+    if (logoPositionMode) {
+        await confirmLogoPosition();
+        return;
+    }
+
     if (cropMediaId === 'video') {
         // --- VIDEO CONFIRM: the file was already copied, just link the theme to it ---
         const stopVideo = document.getElementById('crop-video-preview');
@@ -574,39 +982,80 @@ async function confirmCrop() {
         return;
     }
 
-    // --- IMAGE CONFIRM: bake the Cropper.js selection into a PNG ---
+    // --- IMAGE CONFIRM: check if cropping is needed based on format ---
     if (!cropperInstance) return;
 
-    const canvas = cropperInstance.getCroppedCanvas({
-        maxWidth: 3840,
-        maxHeight: 2160,
-        imageSmoothingEnabled: true,
-        imageSmoothingQuality: 'high',
-    });
+    // Get crop data from Cropper.js
+    const cropData = cropperInstance.getData();
+    const imageData = cropperInstance.getImageData();
 
-    if (!canvas) {
-        showToast('Errore nella generazione del ritaglio', 'error');
+    // Check if the image actually needs cropping (user might not have changed anything)
+    const isCropped = cropData.x !== 0 || cropData.y !== 0 ||
+                      cropData.width !== imageData.naturalWidth ||
+                      cropData.height !== imageData.naturalHeight ||
+                      cropData.rotate !== 0 ||
+                      cropData.scaleX !== 1 ||
+                      cropData.scaleY !== 1;
+
+    const localPath = `LOCAL_ASSET:${cropLocalFileName}`;
+
+    // If no changes were made, skip the crop operation
+    if (!isCropped) {
+        console.log('[Crop] No changes detected, skipping crop operation');
+
+        if (!activeTheme.assets) activeTheme.assets = {};
+        activeTheme.assets[cropMediaId] = localPath;
+
+        const displayEl = document.querySelector(`#path-${cropMediaId} .file-name`);
+        if (displayEl) displayEl.innerText = cropLocalFileName;
+
+        cropperInstance.destroy();
+        cropperInstance = null;
+
+        // Wide logo: proceed to position editor
+        if (cropMediaId === 'logo') {
+            await openLogoPositionEditor(localPath);
+            return;
+        }
+
+        document.getElementById('crop-modal').classList.add('hidden');
+        await updateThemeMedia();
+        await window.api.saveThemes(themes);
+        showToast(translations.toast_file_updated || 'Immagine aggiornata', 'success');
         return;
     }
 
-    const base64data = canvas.toDataURL('image/png');
+    // Apply the crop using the new backend processor
+    const saveResult = await window.api.saveCroppedImage(cropData, cropLocalFileName, localPath);
 
-    // Overwrite the local file in place (same file name) with the cropped result.
-    const saveResult = await window.api.saveCroppedImage(base64data, cropLocalFileName);
     if (!saveResult.success) {
         showToast('Errore nel salvataggio del ritaglio', 'error');
         return;
+    }
+
+    // If crop was skipped (SVG/animated GIF), inform the user
+    if (saveResult.skipped) {
+        showToast(translations.toast_crop_skipped || 'Formato non ritagliabile (vettoriale o animato)', 'info');
     }
 
     if (!activeTheme.assets) activeTheme.assets = {};
     activeTheme.assets[cropMediaId] = saveResult.localPath;
 
     const displayEl = document.querySelector(`#path-${cropMediaId} .file-name`);
-    if (displayEl) displayEl.innerText = cropLocalFileName;
+    if (displayEl) displayEl.innerText = saveResult.fileName;
 
-    document.getElementById('crop-modal').classList.add('hidden');
     cropperInstance.destroy();
     cropperInstance = null;
+
+    // The Wide Logo gets a second step: choose its position separately from
+    // the pixel crop. The crop is already accepted at this point, while the
+    // position remains editable until the user confirms the second step.
+    if (cropMediaId === 'logo') {
+        await openLogoPositionEditor(saveResult.localPath);
+        return;
+    }
+
+    document.getElementById('crop-modal').classList.add('hidden');
 
     await updateThemeMedia();
     await window.api.saveThemes(themes);
@@ -651,6 +1100,7 @@ async function showView(id) {
         editor.style.display = 'flex';
 
         document.getElementById('theme-title-display').innerText = activeTheme.name;
+        ensureThemeLogoPosition(activeTheme);
 
         // 1. Load media first (background + logo).
         updateThemeMedia();
@@ -678,6 +1128,11 @@ async function showView(id) {
 
 async function loadThemes() {
     themes = await window.api.getThemes();
+
+    // Backward compatibility: themes created before logo-position support
+    // automatically receive the standard centered position in memory.
+    themes.forEach(theme => { ensureThemeLogoPosition(theme); ensureThemeLogoScale(theme); });
+
     const list = document.getElementById('theme-list');
     list.innerHTML = '';
 
@@ -831,6 +1286,12 @@ function updateColorLogic(targetId, hex) {
 async function updateThemeMedia() {
     if (!activeTheme) return;
 
+    // updateThemeMedia() is awaited from several places. Only the most recent
+    // run may write to the preview, otherwise a slow older run could put the
+    // previous logo/background back after a newer one finished.
+    const run = ++themeMediaRun;
+    const isStale = () => run !== themeMediaRun;
+
     const sfondoImg = document.getElementById('sfondo-utente');
     const sfondoVid = document.getElementById('sfondo-video');
     const logoImg = document.getElementById('logo');
@@ -838,10 +1299,11 @@ async function updateThemeMedia() {
 
     // --- 1. BACKGROUND (VIDEO OR IMAGE) ---
     const assetPath = activeTheme.assets?.video || activeTheme.assets?.image || "";
-    const fallbackSfondo = "MASK:sc_bg_fallback_serap.jpg";
+    const fallbackSfondo = "MASK:sc_bg_fallback.jpg";
     const pathRequest = (assetPath.trim() !== "") ? assetPath : fallbackSfondo;
 
     const resSfondo = await window.api.checkFileExists(pathRequest);
+    if (isStale()) return;
 
     if (resSfondo && resSfondo.exists) {
         const safeUrlSfondo = `${resSfondo.url.replace(/\\/g, '/')}?t=${new Date().getTime()}`;
@@ -877,6 +1339,7 @@ async function updateThemeMedia() {
     const logoRequest = (logoPath.trim() !== "") ? logoPath : fallbackLogo;
 
     const resLogo = await window.api.checkFileExists(logoRequest);
+    if (isStale()) return;
 
     if (logoImg) {
         if (resLogo && resLogo.exists) {
@@ -886,6 +1349,15 @@ async function updateThemeMedia() {
             // Last-resort fallback if even the bundled mask can't be found.
             logoImg.src = "assets/mask/sc-game-logo-wide.svg";
         }
+
+        // The launcher only moves a custom logo, so the preview does the same.
+        const logoPosition = hasCustomLogo(activeTheme)
+            ? ensureThemeLogoPosition(activeTheme)
+            : DEFAULT_LOGO_POSITION;
+        const logoScale = hasCustomLogo(activeTheme) ? ensureThemeLogoScale(activeTheme) : DEFAULT_LOGO_SCALE;
+        logoImg.style.left = `${logoPosition.x}%`;
+        logoImg.style.top = `${logoPosition.y}%`;
+        logoImg.style.transform = `translate(-50%, -50%) scale(${logoScale / 100})`;
     }
 
 
@@ -894,6 +1366,7 @@ async function updateThemeMedia() {
     const smallLogoRequest = smallLogoPath.trim() !== "" ? smallLogoPath : fallbackSmallLogo;
 
     const resSmallLogo = await window.api.checkFileExists(smallLogoRequest);
+    if (isStale()) return;
 
 
     if (logoSmallImg) {
@@ -1104,7 +1577,9 @@ function setupEventListenersold() {
                     video: null,
                     audio: null,
                     image: null
-                }
+                },
+                logoPosition: { ...DEFAULT_LOGO_POSITION },
+                logoScale: DEFAULT_LOGO_SCALE
             };
 
             themes.push(activeTheme);
@@ -1622,21 +2097,62 @@ function setupEventListeners() {
 
     const cropConfirmBtn = document.getElementById('crop-confirm-btn');
     if (cropConfirmBtn) {
-        cropConfirmBtn.onclick = confirmCrop;
+        cropConfirmBtn.onclick = () => {
+            if (logoPositionMode) {
+                return confirmLogoPosition();
+            }
+
+            return confirmCrop();
+        };
     }
 
     const cropCancelBtn = document.getElementById('crop-cancel-btn');
     if (cropCancelBtn) {
-        cropCancelBtn.onclick = () => {
+        cropCancelBtn.onclick = async () => {
+            if (logoPositionMode) {
+                // The crop was already accepted; canceling this second step
+                // only restores the position that was active before the crop.
+                if (activeTheme) {
+                    activeTheme.logoPosition = { ...logoPositionOriginal };
+                    activeTheme.logoScale = logoScaleOriginal;
+                    logoPositionMode = false;
+                    await updateThemeMedia();
+                    await window.api.saveThemes(themes);
+                }
+                logoPositionMode = false;
+
+                const positionArea = document.getElementById('logo-position-area');
+                if (positionArea) positionArea.classList.add('hidden');
+            }
+
             if (cropperInstance) {
                 cropperInstance.destroy();
                 cropperInstance = null;
             }
+
             const videoEl = document.getElementById('crop-video-preview');
             if (videoEl) { videoEl.pause(); videoEl.src = ''; }
+
+            const imageArea = document.getElementById('crop-image-area');
+            const controlsArea = document.getElementById('crop-controls-area');
+            if (imageArea) imageArea.classList.remove('hidden');
+            if (controlsArea) controlsArea.classList.remove('hidden');
+
+            const confirmBtn = document.getElementById('crop-confirm-btn');
+            if (confirmBtn) {
+                confirmBtn.innerText = translations.btn_crop_confirm || '\u2702 CONFERMA RITAGLIO';
+            }
+
             document.getElementById('crop-modal').classList.add('hidden');
         };
     }
+
+    // Esc closes whatever step of the crop / position modal is open.
+    document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        const modal = document.getElementById('crop-modal');
+        if (modal && !modal.classList.contains('hidden')) cropCancelBtn?.click();
+    });
 
     // Aspect-ratio buttons.
     document.querySelectorAll('.crop-ratio-btn').forEach(btn => {
@@ -1669,6 +2185,30 @@ function setupEventListeners() {
             const data = cropperInstance.getData();
             cropperInstance.scaleX(data.scaleX === -1 ? 1 : -1);
         };
+    }
+
+    // WIDE LOGO POSITION CONTROLS
+    setupLogoPositionInteraction();
+
+    const logoPositionX = document.getElementById('logo-position-x');
+    const logoPositionY = document.getElementById('logo-position-y');
+    const logoPositionReset = document.getElementById('logo-position-reset');
+
+    if (logoPositionX) {
+        logoPositionX.oninput = () => setLogoPositionValue('x', logoPositionX.value);
+    }
+
+    if (logoPositionY) {
+        logoPositionY.oninput = () => setLogoPositionValue('y', logoPositionY.value);
+    }
+
+    const logoScaleSlider = document.getElementById('logo-scale');
+    if (logoScaleSlider) {
+        logoScaleSlider.oninput = () => setLogoScaleDraft(logoScaleSlider.value);
+    }
+
+    if (logoPositionReset) {
+        logoPositionReset.onclick = () => resetLogoPosition();
     }
 }
 

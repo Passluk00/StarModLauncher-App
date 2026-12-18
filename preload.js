@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer, shell, app } = require('electron');
+const { contextBridge, ipcRenderer, shell } = require('electron');
 
 
 contextBridge.exposeInMainWorld('api', {
@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('api', {
     getThemes: () => ipcRenderer.invoke('get-themes'),
     saveThemes: (data) => ipcRenderer.invoke('save-themes', data),
     selectAsar: () => ipcRenderer.invoke('select-asar'),
+    saveLanguage: (lang) => ipcRenderer.invoke('save-language', lang),
     applyTheme: (data) => ipcRenderer.invoke('apply-theme', data),
     onProgress: (callback) => ipcRenderer.on('download-progress', (event, data) => callback(data)),
     selectFile: (type) => ipcRenderer.invoke('select-file', type),
@@ -17,7 +18,10 @@ contextBridge.exposeInMainWorld('api', {
     // Asset locali
     copyAssetToLocal: (sourcePath, assetType) => ipcRenderer.invoke('copy-asset-to-local', { sourcePath, assetType }),
     getAssetAsDataUrl: (filePath) => ipcRenderer.invoke('get-asset-as-dataurl', filePath),
-    saveCroppedImage: (base64data, fileName) => ipcRenderer.invoke('save-cropped-image', { base64data, fileName }),
+    saveCroppedImage: (cropData, fileName, sourcePath) => ipcRenderer.invoke('save-cropped-image', { cropData, fileName, sourcePath }),
+    // New image processing APIs
+    getImageMetadata: (filePath) => ipcRenderer.invoke('get-image-metadata', filePath),
+    shouldCropImage: (filePath) => ipcRenderer.invoke('should-crop-image', filePath),
 
     // --- Automatic update system ---
     onUpdateAvailable: (callback) => ipcRenderer.on('update-available', (event, data) => callback(data)),
