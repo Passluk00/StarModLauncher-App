@@ -1,7 +1,7 @@
 {
   "name": "starmodlauncher-app",
   "productName": "StarMod Launcher",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Theme Editor for Star Citizen Launcher",
   "main": "main.js",
   "type": "module",
@@ -55,7 +55,8 @@
       "!src/assets/prefab_themes/**/*"
     ],
     "asarUnpack": [
-      "**/node_modules/**/*"
+      "**/node_modules/**/*",
+      "starmod-loader/**/*"
     ],
     "win": {
       "target": [

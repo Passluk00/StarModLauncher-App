@@ -19,6 +19,15 @@ const { utilityProcess } = require("electron");
 
 const LOCAL_LOADER_VERSION = 8;
 
+/**
+ * In a packaged build this folder lives inside app.asar. withNoAsar() turns
+ * Electron's asar support off for the whole main process, so every file the
+ * installer touches (detector, verifier, injector sources) must be read from
+ * the real files in app.asar.unpacked (see "asarUnpack" in package.json).
+ * In development there is no app.asar in the path and nothing changes.
+ */
+const LOADER_DIR = __dirname.replace(/app\.asar(?=[\\/]|$)/, "app.asar.unpacked");
+
 let asarApi = null;
 
 async function getAsar() {
@@ -35,7 +44,7 @@ async function getAsar() {
  * belonging to the previous archive. A fresh process has its own ASAR cache.
  */
 async function verifyAsarInFreshProcess(asarPath, expectedLoaderVersion) {
-    const verifierPath = path.join(__dirname, "verify-asar.cjs");
+    const verifierPath = path.join(LOADER_DIR, "verify-asar.cjs");
 
     if (!(await fs.pathExists(verifierPath))) {
         throw new Error(`ASAR verifier not found: ${verifierPath}`);
@@ -198,7 +207,7 @@ async function readAsarPackageJson(asarPath) {
 }
 
 async function readLocalInjectorPackage() {
-    const packagePath = path.join(__dirname, "injector", "package.json");
+    const packagePath = path.join(LOADER_DIR, "injector", "package.json");
     return fs.readJson(packagePath);
 }
 
@@ -224,7 +233,7 @@ async function getInjectorVersion(asarPath) {
 }
 
 async function detectAsarInFreshProcess(asarPath) {
-    const detectorPath = path.join(__dirname, "detect-asar.cjs");
+    const detectorPath = path.join(LOADER_DIR, "detect-asar.cjs");
 
     if (!(await fs.pathExists(detectorPath))) {
         throw new Error(`ASAR detector not found: ${detectorPath}`);
@@ -364,7 +373,7 @@ async function copyFileWithRetry(source, destination, timeoutMs = 30000) {
 }
 
 async function createInjectorAsar(asarPath, rsiPackageJson = null) {
-    const injectorSource = path.join(__dirname, "injector");
+    const injectorSource = path.join(LOADER_DIR, "injector");
     const tempDir = path.join(
         process.env.TEMP || process.env.TMP || process.cwd(),
         "starmod_injector_staging"

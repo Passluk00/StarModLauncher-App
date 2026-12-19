@@ -3,7 +3,7 @@
 **StarModLauncher** is a desktop customization application for the official Star Citizen RSI Launcher. It allows users to personalize the launcher's visual appearance with custom themes, colors, backgrounds, and graphical assets.
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-2.0.0-blue?style=for-the-badge">
+  <img src="https://img.shields.io/badge/Version-2.0.1-blue?style=for-the-badge">
   <img src="https://img.shields.io/badge/Electron-33.4.11-191970?style=for-the-badge&logo=electron&logoColor=white">
   <img src="https://img.shields.io/badge/JavaScript-ES6%2B-323330?style=for-the-badge&logo=javascript&logoColor=F7DF1E">
   <img src="https://img.shields.io/badge/Node.js-Runtime-6DA55F?style=for-the-badge&logo=node.js&logoColor=white">

@@ -1,9 +1,6 @@
 # --- Sensible (Personal Data & Config) ---
 config.json
-main_old.js
-render_old.js
-Registro_Analisi.md
-Obsidian_Vault/
+logs/
 # targets.json
 
 # --- Electron & Node ---
