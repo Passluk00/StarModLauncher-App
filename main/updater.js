@@ -1,6 +1,6 @@
 import { app, net, shell } from 'electron';
 import path from 'path';
-import fs from 'fs-extra';
+import fs from './utils/fs.js';
 
 //  AUTO-UPDATE SYSTEM
 //  Checks the project's GitHub Releases for a newer published version and,

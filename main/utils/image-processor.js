@@ -6,7 +6,7 @@
  */
 
 import sharp from 'sharp';
-import fs from 'fs-extra';
+import fs from './fs.js';
 import path from 'path';
 
 // libvips keeps a cache of recently opened files. On Windows that leaves the

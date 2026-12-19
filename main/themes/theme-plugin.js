@@ -1,5 +1,5 @@
 import path from 'path';
-import fs from 'fs-extra';
+import fs from '../utils/fs.js';
 import { PROJECT_ROOT, USER_ASSETS_DIR, STARMOD_PLUGINS_DIR, STARMOD_MANIFEST, STARMOD_THEME_PLUGIN_ID } from '../paths.js';
 import { getPrefabPath } from '../config.js';
 import { COLOR_MAP, ORION3_RAMPS, ORION3_ROLE_TO_FAMILY, regenerateRamp } from '../utils/colors.js';

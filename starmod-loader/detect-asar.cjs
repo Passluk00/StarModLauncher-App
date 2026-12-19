@@ -6,6 +6,7 @@
 "use strict";
 
 const fs = require("fs");
+const { loadAsar } = require("./load-asar.cjs");
 
 if (!process.parentPort) {
     throw new Error("detect-asar.cjs must run inside an Electron Utility Process.");
@@ -21,7 +22,7 @@ process.parentPort.on("message", async (event) => {
         const stat = await fs.promises.stat(asarPath);
         if (!stat.isFile()) throw new Error(`ASAR path is not a physical file: ${asarPath}`);
 
-        const asarModule = await import("@electron/asar");
+        const asarModule = await loadAsar();
         const asar = asarModule.default || asarModule;
 
         const packageBuffer = await asar.extractFile(asarPath, "package.json");

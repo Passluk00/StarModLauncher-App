@@ -11,8 +11,9 @@
 "use strict";
 
 const path = require("path");
-const fs = require("fs-extra");
+const fs = require("./fs-compat.cjs");
 const nativeFs = require("fs");
+const { loadAsar } = require("./load-asar.cjs");
 const { execFile } = require("child_process");
 const { utilityProcess } = require("electron");
 
@@ -22,7 +23,7 @@ let asarApi = null;
 
 async function getAsar() {
     if (!asarApi) {
-        asarApi = await import("@electron/asar");
+        asarApi = await loadAsar();
     }
     return asarApi;
 }

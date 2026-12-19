@@ -1,5 +1,5 @@
 import path from 'path';
-import fs from 'fs-extra';
+import fs from '../utils/fs.js';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 

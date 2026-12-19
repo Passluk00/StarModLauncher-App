@@ -1,10 +1,9 @@
 import { ipcMain, dialog, shell, app, Notification } from 'electron';
 import path from 'path';
-import fs from 'fs-extra';
+import fs from './utils/fs.js';
 import { execSync } from 'child_process';
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
-import * as asar from '@electron/asar';
 import { PROJECT_ROOT, userDataPath, CONFIG_FILE, THEMES_FILE, TARGETS_FILE, USER_ASSETS_DIR, STARMOD_PLUGINS_DIR, STARMOD_MANIFEST, STARMOD_THEME_PLUGIN_ID } from './paths.js';
 import { getDefaultRsiAsarPath, readConfig, writeConfig, forceCloseRsiLauncher, resetAppData, getPrefabPath } from './config.js';
 import { checkForUpdates, downloadAndInstallUpdate } from './updater.js';

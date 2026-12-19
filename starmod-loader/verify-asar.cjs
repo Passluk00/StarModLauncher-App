@@ -13,6 +13,7 @@
 "use strict";
 
 const fs = require("fs");
+const { loadAsar } = require("./load-asar.cjs");
 
 if (!process.parentPort) {
     throw new Error(
@@ -88,7 +89,7 @@ process.parentPort.on("message", async (event) => {
         // This process has not previously opened the old app.asar.
         // -----------------------------------------------------------------
 
-        const asarModule = await import("@electron/asar");
+        const asarModule = await loadAsar();
         const asar = asarModule.default || asarModule;
 
         // -----------------------------------------------------------------
