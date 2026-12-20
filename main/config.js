@@ -102,7 +102,26 @@ function getPrefabPath(fileName) {
         baseDir = path.join(PROJECT_ROOT, 'src', 'assets', 'prefab_themes');
     }
 
-    return path.join(baseDir, cleanFileName);
+    const exactPath = path.join(baseDir, cleanFileName);
+    if (fs.existsSync(exactPath)) return exactPath;
+
+    // A user's saved themes.json is copied once, on first launch, so it can
+    // keep referencing a prefab by an older spelling (spaces vs underscores,
+    // different case). Match the real file on disk instead of reporting it
+    // as missing.
+    const wanted = normalizePrefabName(cleanFileName);
+    try {
+        const match = fs.readdirSync(baseDir).find((entry) => normalizePrefabName(entry) === wanted);
+        if (match) return path.join(baseDir, match);
+    } catch {
+        // Prefab folder not readable: fall through to the exact path.
+    }
+
+    return exactPath;
+}
+
+function normalizePrefabName(name) {
+    return String(name).toLowerCase().replace(/[\s_]+/g, '_');
 }
 
 

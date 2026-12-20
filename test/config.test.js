@@ -109,6 +109,29 @@ describe('Config Management & Utilities', () => {
             expect(prefabPath).toContain('custom.json');
         });
 
+        it('should match the real file when a saved theme uses another spelling', () => {
+            // A prefab saved as "A_b.svg" must still find "A b.svg" on disk (and vice versa).
+            const prefabDir = path.join(process.cwd(), 'src', 'assets', 'prefab_themes');
+            const real = fs.readdirSync(prefabDir).find((f) => f.startsWith('CASTRA'));
+
+            const viaSpaces = getPrefabPath('PREFAB:CASTRA in stile techno bianco.svg');
+            const viaUnderscores = getPrefabPath('PREFAB:CASTRA_in_stile_techno_bianco.svg');
+            const viaCase = getPrefabPath('PREFAB:castra_IN_stile_techno_bianco.SVG');
+
+            // What matters is that every spelling resolves to a file that exists.
+            // On Windows the file system ignores case, so a path that differs
+            // only in case is returned as typed and still opens the real file.
+            for (const resolved of [viaSpaces, viaUnderscores, viaCase]) {
+                expect(fs.existsSync(resolved), `${resolved} not found`).toBe(true);
+                expect(path.basename(resolved).toLowerCase()).toBe(real.toLowerCase());
+            }
+        });
+
+        it('should return the exact path when no similar file exists', () => {
+            const prefabPath = getPrefabPath('PREFAB:does-not-exist.svg');
+            expect(path.basename(prefabPath)).toBe('does-not-exist.svg');
+        });
+
         it('should resolve resourcesPath when app is packaged', () => {
             mockAppState.isPackaged = true;
             process.resourcesPath = 'C:\\ProgramFiles\\StarMod\\resources';

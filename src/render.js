@@ -1318,7 +1318,12 @@ async function updateThemeMedia() {
                 sfondoVid.src = safeUrlSfondo;
                 sfondoVid.style.display = "block";
                 sfondoVid.load();
-                sfondoVid.play().catch(e => console.warn("Background autoplay failed:", e));
+                sfondoVid.play().catch(e => {
+                    // AbortError just means a newer load() replaced this one
+                    // (updateThemeMedia runs more than once while the editor
+                    // opens). It is expected, not a playback failure.
+                    if (e?.name !== 'AbortError') console.warn("Background autoplay failed:", e);
+                });
             }
         } else {
             if (sfondoVid) {
@@ -1374,7 +1379,7 @@ async function updateThemeMedia() {
             logoSmallImg.src =
                 `${resSmallLogo.url.replace(/\\/g,'/')}?t=${Date.now()}`;
         } else {
-            logoSmallImg.src = "assets/mask/small-logo.svg";
+            logoSmallImg.src = "assets/mask/small_logo.svg";
         }
     }
 

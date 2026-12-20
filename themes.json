@@ -341,7 +341,7 @@
       "audio": null,
       "image": "PREFAB:Port_Olisar.jpg",
       "logoSmall": "PREFAB:logo_port_olisar.svg",
-      "logo": "PREFAB:sc-game-logo-wide.svg"
+      "logo": "MASK:sc-game-logo-wide.svg"
     },
     "logoPosition": {
       "x": 50,
